@@ -65,6 +65,10 @@ META_FLAGS="-h -D"
 # ---------------------------------------------------------------------------
 # Runtime state — all values set here are overridden by parse_arguments()
 # ---------------------------------------------------------------------------
+# Colores vacíos por defecto: show_help puede ejecutarse durante el parseo,
+# antes de _setup_colors, y con `set -u` abortaría por variable sin asignar.
+CLR_RESET="" CLR_BOLD="" CLR_DIM=""
+CLR_INFO="" CLR_WARN="" CLR_ERROR="" CLR_OK="" CLR_ACCENT=""
 VERBOSE=false
 DRY_RUN=false
 NO_META=false
