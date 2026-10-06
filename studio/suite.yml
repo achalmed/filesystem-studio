@@ -6,6 +6,7 @@ resumen: 'Aplicación de escritorio (PySide6) que reúne las herramientas de sis
 escribe_en:
 - archivos
 simula_por_defecto: false
+pruebas: tests/run.sh -k filesystem   # desde la raíz de studios: abre la ventana sin pantalla y resuelve sus backends por core/env (ola 4, fase B)
 comandos:
 - main.py
 - main.py --smoke
