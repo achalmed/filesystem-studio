@@ -36,8 +36,8 @@ Las extensiones se normalizan a minúsculas (`.PDF` y `.pdf` cuentan juntas); lo
 como `.bashrc` se agrupan bajo `sin_extension`.
 
 No escribe nada en disco ni tiene modo de simulación (solo lee). Para guardar el resultado, redirija la salida con
-`--no-color`. Es el backend de la página Estadísticas de [Filesystem Studio](../../README.md), que lo porta a
-`../../app/services/scanner_service.py`.
+`--no-color`. Es el backend de la página Estadísticas de Filesystem Studio (`filesystem/` del repo `studios`), que lo porta a
+`filesystem/fs_app/services/scanner_service.py` (repo `studios`).
 
 ## Uso
 
@@ -83,7 +83,7 @@ Requisitos: bash 4 o superior, GNU findutils, `awk`, `sort`, y `core/shell-lib/l
 - **Solo GNU/Linux**: necesita `find -printf`; con el `find` de BSD o macOS sale con código 5.
 - **Necesita el espacio de trabajo**: `lib/logger.sh` busca `core/shell-lib/logger.sh` subiendo desde su carpeta;
   copiado fuera de `~/Documents` no arranca.
-- **El directorio por defecto está escrito en `config.sh`** y no pasa por `core/env.sh` (ver `../../../estado.md`
+- **El directorio por defecto está escrito en `config.sh`** y no pasa por `core/env.sh` (ver `../estado.md`
   §Por hacer).
 - **No excluye nada**: entra en `.git`, `node_modules` y similares (la página Estadísticas de la GUI sí tiene
   exclusiones).

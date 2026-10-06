@@ -1,4 +1,4 @@
-# scripts_filesystem_studio/backend/script_proyect_tree/suite.yml — suite proyect_tree: Genera el árbol de carpetas (txt, md o json) de la carpeta actual o de los proyectos del workspace por grupos, con exclusiones y estadísticas de disco.
+# script_proyect_tree/suite.yml — suite proyect_tree: Genera el árbol de carpetas (txt, md o json) de la carpeta actual o de los proyectos del workspace por grupos, con exclusiones y estadísticas de disco.
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: proyect_tree
 objetivo: sistema

@@ -1,4 +1,4 @@
-# scripts_filesystem_studio/backend/script_count_files_by_extension/suite.yml — suite count_files_by_extension: Cuenta los archivos de un árbol por extensión, con tamaño acumulado, ranking top-N y estadísticas, en una sola pasada de find.
+# script_count_files_by_extension/suite.yml — suite count_files_by_extension: Cuenta los archivos de un árbol por extensión, con tamaño acumulado, ranking top-N y estadísticas, en una sola pasada de find.
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: count_files_by_extension
 objetivo: sistema

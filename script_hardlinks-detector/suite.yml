@@ -1,4 +1,4 @@
-# scripts_filesystem_studio/backend/script_hardlinks-detector/suite.yml — suite hardlinks_detector: Detecta los hard links de un árbol y los presenta agrupados por inodo como árbol, CSV, JSON o reporte de auditoría.
+# script_hardlinks-detector/suite.yml — suite hardlinks_detector: Detecta los hard links de un árbol y los presenta agrupados por inodo como árbol, CSV, JSON o reporte de auditoría.
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: hardlinks_detector
 objetivo: sistema

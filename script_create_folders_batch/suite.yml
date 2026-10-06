@@ -1,4 +1,4 @@
-# scripts_filesystem_studio/backend/script_create_folders_batch/suite.yml — suite create_folders_batch: Crea carpetas por lote desde una lista predefinida o un archivo, con vista previa, confirmación y dry-run.
+# script_create_folders_batch/suite.yml — suite create_folders_batch: Crea carpetas por lote desde una lista predefinida o un archivo, con vista previa, confirmación y dry-run.
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: create_folders_batch
 objetivo: sistema

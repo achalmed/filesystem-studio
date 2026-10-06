@@ -1,4 +1,4 @@
-# scripts_filesystem_studio/backend/script_hardlinks-creator/suite.yml — suite hardlinks_creator: Sustituye por hard links los archivos de igual nombre y contenido idéntico (SHA-256) de un árbol, uno a uno o por lotes de nombres.
+# script_hardlinks-creator/suite.yml — suite hardlinks_creator: Sustituye por hard links los archivos de igual nombre y contenido idéntico (SHA-256) de un árbol, uno a uno o por lotes de nombres.
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: hardlinks_creator
 objetivo: sistema

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  scripts_filesystem_studio/backend/script_hardlinks-detector/main.sh — Detecta y visualiza los hard links de un árbol de directorios (punto de entrada)
+#  script_hardlinks-detector/main.sh — Detecta y visualiza los hard links de un árbol de directorios (punto de entrada)
 # -----------------------------------------------------------------------------
 #  Herramienta compañera de hardlinks-creator: árbol jerárquico, CSV o JSON, con
 #  filtros por inodo y conteo mínimo de enlaces. Solo orquesta: la lógica vive

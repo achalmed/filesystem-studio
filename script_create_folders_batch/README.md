@@ -36,8 +36,8 @@ Solo crea carpetas (con `mkdir -p`, así que admite `carpeta/subcarpeta`): nunca
 y no deja log ni reporte. **No simula por defecto**: la simulación se pide con `-d`/`--dry-run`, y la confirmación
 interactiva se salta con `-y`/`--yes`.
 
-Es el backend de la página Carpetas de [Filesystem Studio](../../README.md), que lo porta a
-`../../app/services/folder_service.py` y le añade importación CSV y Markdown y deshacer.
+Es el backend de la página Carpetas de Filesystem Studio (`filesystem/` del repo `studios`), que lo porta a
+`filesystem/fs_app/services/folder_service.py` (repo `studios`) y le añade importación CSV y Markdown y deshacer.
 
 Formato del archivo de lista: un nombre por línea; se ignoran las líneas vacías y las que empiezan por `#`; se quitan
 los `\r` de archivos de Windows y los espacios al principio y al final (los internos se conservan). Se rechazan las
@@ -90,7 +90,7 @@ Requisitos: bash 4 o superior, `grep`, y `core/shell-lib/logger.sh` del espacio 
 
 - **Crea de verdad si no se pide `-d`.** Sin `-f` usa la lista predefinida de `config.sh`, que hoy son seis carpetas de
   un curso de 2022: ejecutar `./main.sh` a secas en una carpeta cualquiera y confirmar las crea ahí (ver
-  `../../../estado.md` §Por hacer).
+  `../estado.md` §Por hacer).
 - **El directorio base se crea aunque se simule**: si `-p` apunta a una carpeta inexistente, con `-d` o `-y` la
   confirmación se da por aceptada y `mkdir -p` crea el directorio base antes de simular la lista.
 - **Sin terminal pide `--yes`**: desde cron o una tubería sale con código 2 en vez de quedarse esperando.

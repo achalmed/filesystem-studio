@@ -40,7 +40,7 @@ enlace falla, restaura el original.
 Qué escribe: solo reemplaza archivos del árbol por hard links, y un reporte JSON si se pide con `--report-json`
 (crea las carpetas que falten). No deja log. **No simula por defecto**: la simulación se pide con `--dry-run`.
 
-Es el backend de la pestaña Crear de la página Hardlinks de [Filesystem Studio](../../README.md), que importa
+Es el backend de la pestaña Crear de la página Hardlinks de Filesystem Studio (`filesystem/` del repo `studios`), que importa
 directamente su `lib/`. Para solo auditar qué hard links existen ya, use
 [`script_hardlinks-detector`](../script_hardlinks-detector/README.md).
 
@@ -104,7 +104,7 @@ Requisitos: Python 3.10 o superior (solo biblioteca estándar) y `core/py-common
   `_extensions/` dentro de un sitio) se recorren. Para excluir una carpeta profunda, pásela relativa a la raíz con
   `--exclude`.
 - **La lista de exclusiones por sitio de `config.py` está desfasada**: nombra `pub_*/` y `website-achalma/` en la raíz,
-  rutas que hoy no existen; no excluyen nada (ver `../../../estado.md` §Por hacer).
+  rutas que hoy no existen; no excluyen nada (ver `../estado.md` §Por hacer).
 - **Sin terminal, enlaza sin preguntar**: la pregunta por grupo toma `[S/n]` como sí por defecto, también si la entrada
   se cierra (tubería, cron). Use `--dry-run` primero.
 - **La fuente de cada grupo es arbitraria**: es el primer inodo que aparece en el recorrido; como el contenido es

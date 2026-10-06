@@ -51,7 +51,7 @@ Qué escribe: el archivo de estructura de cada proyecto elegido, que se sobrescr
 `.estructura_tmp.*` del mismo proyecto y luego lo mueve). No deja log. **No simula por defecto**: la simulación se
 pide con `--dry-run`; `--list` y `--stats` tampoco escriben.
 
-Es el backend del modo «Proyectos» de la página Árbol de [Filesystem Studio](../../README.md), que ejecuta este
+Es el backend del modo «Proyectos» de la página Árbol de Filesystem Studio (`filesystem/` del repo `studios`), que ejecuta este
 `main.sh` (con la simulación marcada por defecto); la vista previa y la exportación de un árbol suelto las hace la GUI
 por su cuenta.
 
@@ -111,7 +111,7 @@ Requisitos: bash 5 (lo declara `main.sh`), `tree`, `find`, `du`, `date`, y
 
 - **Los grupos `pub` y `campustex` ya no encuentran nada**: buscan `pub_*` y `CampusTeX-*` en el primer nivel de
   `~/Documents`, y esas carpetas ya no están ahí. `--target all` solo cubre los `scripts_*`, `04 index` y
-  `03 writing` (ver `../../../estado.md` §Por hacer).
+  `03 writing` (ver `../estado.md` §Por hacer).
 - **La raíz de proyectos está escrita en `config.sh`** (`$HOME/Documents`) y no pasa por `core/env.sh`.
 - **Escribe dentro de los repos.** `estructura.txt` no se versiona: lo ignoran el `.gitignore` de varios repos (este
   incluido) y el gitignore global del usuario. `estructura.md` y `estructura.json` no los ignora ni el de este repo ni
