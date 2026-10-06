@@ -9,7 +9,7 @@ from pathlib import Path
 
 from comun import rutas
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]       # studios/filesystem
+PROJECT_ROOT = Path(__file__).resolve().parents[2]       # gui-suites/filesystem
 APP_DIR = PROJECT_ROOT / "fs_app"
 UI_DIR = APP_DIR / "ui"
 RESOURCES_DIR = PROJECT_ROOT / "resources"

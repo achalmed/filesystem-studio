@@ -43,7 +43,7 @@ trabaja en dos fases: planificar (no toca nada) y aplicar.
 ## Uso
 
 ```bash
-python3 filesystem/main.py            # desde studios/: abre la aplicación
+python3 filesystem/main.py            # desde gui-suites/: abre la aplicación
 python3 filesystem/main.py --smoke    # construye la interfaz y sale (prueba de humo)
 filesystem/tools/build_resources.sh   # opcional: compila resources/resources.qrc a resources_rc.py
 ```
