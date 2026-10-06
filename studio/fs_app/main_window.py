@@ -134,6 +134,6 @@ class MainWindow:
             "Suite unificada de gestión del sistema de archivos:<br>"
             "árboles de directorios, estadísticas por extensión, creación "
             "masiva de carpetas y hardlinks.<br><br>"
-            "Los scripts originales son suites de <code>scripts_for_linux</code> y siguen "
+            "Los scripts originales son suites de <code>scripts-linux</code> y siguen "
             "siendo utilizables desde la línea de comandos.<br><br>"
             "Autor: Edison Achalma (@achalmed)")

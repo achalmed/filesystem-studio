@@ -2,7 +2,7 @@
 tipo: readme
 estado: activo
 ---
-# filesystem/ — Filesystem Studio, GUI PySide6 de las cinco herramientas de sistema de archivos de scripts_for_linux
+# filesystem/ — Filesystem Studio, GUI PySide6 de las cinco herramientas de sistema de archivos de scripts-linux
 <!-- suite:inicio -->
 **Suite `filesystem_studio`** · objetivo *sistema* · estado *activo* · python · interfaz gui
 
@@ -24,14 +24,14 @@ main.py --smoke
 ## Qué es
 
 Aplicación de escritorio (PySide6 / Qt6) que reúne en siete páginas las cinco herramientas de sistema de archivos
-de `scripts_for_linux` (suites de primer nivel que encuentra por `SCRIPTS_LINUX` de `core/env.py`), más un explorador, un tablero y un historial de reportes. No renombra ni limpia archivos: explora,
+de `scripts-linux` (suites de primer nivel que encuentra por `SCRIPTS_LINUX` de `core/env.py`), más un explorador, un tablero y un historial de reportes. No renombra ni limpia archivos: explora,
 cuenta extensiones, genera árboles, crea carpetas en lote y detecta o crea hardlinks.
 
 Qué escribe y dónde:
 
 - **Reportes y exportaciones** (árboles, estadísticas, hardlinks): por defecto en `reports/` dentro de esta carpeta
   (preferencia «carpeta de reportes»); `reports/` no se versiona. Si la preferencia guardada apunta todavía a la
-  carpeta de antes de la ola 4 (`scripts_for_linux/scripts_filesystem_studio/reports`), cámbiela en Preferencias.
+  carpeta de antes de la ola 4 (`scripts-linux/scripts_filesystem_studio/reports`), cámbiela en Preferencias.
 - **Preferencias, historial de operaciones y reportes, y el diario de deshacer de Carpetas**: en `~/.config/`
   (QSettings), no en el repositorio.
 - **Carpetas** y **hardlinks** en el directorio que se elija, solo al pulsar la acción correspondiente.
@@ -102,7 +102,7 @@ Excel (`../requirements.txt`), el binario `tree` para la página Árbol, `xdg-op
 | `../comun/format.py` | formato de fechas, tamaños y duraciones |
 | `resources/` | iconos SVG, `resources/resources.qrc`, temas QSS |
 | `tools/build_resources.sh` | compila el `.qrc` (opcional: sin él los SVG se leen del disco) |
-| backends | las cinco herramientas de terminal son suites de `scripts_for_linux` (`$SCRIPTS_LINUX/script_*`), cada una con su README; las localiza `../comun/rutas.py` |
+| backends | las cinco herramientas de terminal son suites de `scripts-linux` (`$SCRIPTS_LINUX/script_*`), cada una con su README; las localiza `../comun/rutas.py` |
 
 Backends: `script_count_files_by_extension` ·
 `script_create_folders_batch` ·
@@ -120,10 +120,10 @@ Backends: `script_count_files_by_extension` ·
 - **Carpetas crea de verdad por defecto**: marque «Simulación (dry-run)» antes de «Crear carpetas» si solo quiere ver el
   resultado. Deshacer borra solo las carpetas vacías de la última creación.
 - **El modo «Proyectos» de Árbol** ofrece los grupos del backend (`all`, `pub`, `scripts`, `campustex`, `website`,
-  `extra`); `pub` y `campustex` hoy no encuentran nada (ver el README de `script_proyect_tree` en `scripts_for_linux`).
+  `extra`); `pub` y `campustex` hoy no encuentran nada (ver el README de `script_proyect_tree` en `scripts-linux`).
 - **No es la fuente de verdad de sus backends**: importa `$SCRIPTS_LINUX/script_hardlinks-creator/lib/`, ejecuta
   `$SCRIPTS_LINUX/script_proyect_tree/main.sh` y porta el resto a `fs_app/services/`; un cambio de comportamiento se hace en los dos sitios
-  (`scripts_for_linux/docs/decisiones.md` §2.2).
+  (`scripts-linux/docs/decisiones.md` §2.2).
 - **Las traducciones no existen**: el selector de idioma guarda la preferencia y la interfaz es en español.
 - **La prueba automática solo abre la ventana** (`tests/run.sh -k filesystem`, sin pantalla) y comprueba que los
   backends existen; el resto es usar la aplicación. Solo probada en
