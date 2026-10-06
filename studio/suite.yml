@@ -1,4 +1,4 @@
-# scripts_filesystem_studio/suite.yml — suite filesystem_studio: Aplicación de escritorio (PySide6) que reúne las herramientas de sistema de archivos: explorador, árbol de proyectos, estadísticas, creación de carpetas, hard links y reportes.
+# filesystem/suite.yml — suite filesystem_studio: Aplicación de escritorio (PySide6) que reúne las herramientas de sistema de archivos: explorador, árbol de proyectos, estadísticas, creación de carpetas, hard links y reportes.
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: filesystem_studio
 objetivo: sistema
