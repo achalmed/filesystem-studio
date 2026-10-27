@@ -35,13 +35,13 @@ en cinco herramientas de terminal que siguen funcionando por su cuenta:
 | `script_hardlinks-detector/` | detecta y reporta hardlinks | solo lee sin `-o` ni `--report` |
 
 **`script_hardlinks-creator` es crítico para el hub**: `web/scripts/sync-theme-pubs.sh --aplicar` lo usa (por
-`FILESYSTEM_STUDIO_DIR` de `core/env`) para compartir el tema de los 12 sitios por hardlinks (decisión del autor del
+`FILESYSTEM_STUDIO_DIR` de `core/env.sh`) para compartir el tema de los 12 sitios por hardlinks (decisión del autor del
 2026-10-08). Un cambio en su CLI se prueba allí antes de confirmarlo.
 
-Lo común de los studios (workers, consola, tema, ajustes, cargador de `.ui`, rutas por `core/env`) no se copia: es
+Lo común de los studios (workers, consola, tema, ajustes, cargador de `.ui`, rutas por `core/env.sh`) no se copia: es
 el paquete `gui_comun` de `core/py-common/`, que el paquete `fs_app` encuentra subiendo carpetas hasta `core/`.
 
-Nació el 2026-10-27 de `gui-suites/filesystem/` (la GUI) y de `scripts-linux` (las cinco herramientas), cada parte
+Nació el 2026-10-27 de la carpeta filesystem/ de gui-suites (la GUI) y de `scripts-linux` (las cinco herramientas), cada parte
 con su historia (`docs/decisiones.md` §4). Es **privado y sin remoto** hasta que el autor decida publicarlo; su copia
 es la del workspace (bundles de `meta/respaldos`).
 
@@ -62,7 +62,7 @@ tests/run.sh                                                  # pruebas (GUI sin
 
 | carpeta / archivo | qué es | dueño / generador |
 |---|---|---|
-| `studio/` | Filesystem Studio: `main.py`, `fs_app/`, `resources/`, `tools/build_resources.sh`, `suite.yml`, README | a mano; `reports/` ignorado |
+| `studio/` | Filesystem Studio: `main.py`, `fs_app/`, `resources/`, `studio/tools/build_resources.sh`, `suite.yml`, README | a mano; `reports/` ignorado |
 | `script_*/` | las cinco suites de terminal (patrón `main` + `config` + `lib`, `suite.yml`, README) | a mano; `archivos.txt`, `reports/` y `estructura.txt` ignorados |
 | `tests/` | pytest: la GUI sin pantalla, cada herramienta en simulación y las exclusiones del creador de hardlinks | a mano |
 | `docs/decisiones.md` | por qué el repo es así | a mano |

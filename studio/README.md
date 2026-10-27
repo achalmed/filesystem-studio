@@ -92,13 +92,13 @@ Excel (`../requirements.txt`), el binario `tree` para la página Árbol, `xdg-op
 | `fs_app/services/folder_service.py` | creación de carpetas (port de `script_create_folders_batch`) e importación TXT/CSV/Markdown; deshacer con `rmdir` solo de carpetas vacías |
 | `fs_app/services/hardlink_service.py` | detección nativa, plan y aplicación; importa `../script_hardlinks-creator/lib/`; reporte Markdown |
 | `fs_app/services/export_service.py` | guardado en texto, JSON, CSV, Markdown, HTML, PDF y Excel |
-| `fs_app/services/settings_service.py` | QSettings tipado y exclusiones por defecto, sobre `gui_comun/ajustes.py` |
+| `fs_app/services/settings_service.py` | QSettings tipado y exclusiones por defecto, sobre `core/py-common/gui_comun/ajustes.py` |
 | `core/py-common/gui_comun/history_service.py` | historial de operaciones y reportes, diario de deshacer |
 | `fs_app/models/extension_model.py` | modelo de tabla de extensiones |
-| `core/py-common/gui_comun/workers/function_worker.py`, `gui_comun/workers/process_worker.py` | QThread para funciones y procesos, con progreso y cancelación |
+| `core/py-common/gui_comun/workers/function_worker.py`, `core/py-common/gui_comun/workers/process_worker.py` | QThread para funciones y procesos, con progreso y cancelación |
 | `core/py-common/gui_comun/widgets/console_dock.py` | la Consola |
 | `fs_app/dialogs/preferences_dialog.py` | Preferencias |
-| `fs_app/utils/` | rutas (`fs_app/utils/paths.py`: los backends por la raíz del repo, `DOCS_ROOT` por `gui_comun.rutas`), iconos, temas y cargador de `.ui` (fachadas de `gui_comun`) |
+| `studio/fs_app/utils/` | rutas (`fs_app/utils/paths.py`: los backends por la raíz del repo, `DOCS_ROOT` por `gui_comun.rutas`), iconos, temas y cargador de `.ui` (fachadas de `gui_comun`) |
 | `core/py-common/gui_comun/format.py` | formato de fechas, tamaños y duraciones |
 | `resources/` | iconos SVG, `resources/resources.qrc`, temas QSS |
 | `tools/build_resources.sh` | compila el `.qrc` (opcional: sin él los SVG se leen del disco) |
@@ -112,7 +112,7 @@ Backends: `script_count_files_by_extension` ·
 
 ## Límite honesto
 
-- **La regla de la UI se cumple a medias.** Las escrituras pasan por `fs_app/services/` y las operaciones largas por
+- **La regla de la UI se cumple a medias.** Las escrituras pasan por `studio/fs_app/services/` y las operaciones largas por
   workers con progreso y cancelación, pero varios controllers abren archivos y carpetas con `xdg-open`, consultan el
   disco (existencia de rutas, espacio libre con `shutil.disk_usage`) y el reporte de auditoría de la página Hardlinks se
   genera y se guarda en el hilo de la interfaz (ver `../estado.md` §Por hacer).
@@ -122,7 +122,7 @@ Backends: `script_count_files_by_extension` ·
 - **El modo «Proyectos» de Árbol** ofrece los grupos del backend (`all`, `pub`, `scripts`, `campustex`, `website`,
   `extra`); `pub` y `campustex` hoy no encuentran nada (ver `../script_proyect_tree/README.md`).
 - **No es la fuente de verdad de sus backends**: importa `../script_hardlinks-creator/lib/`, ejecuta
-  `../script_proyect_tree/main.sh` y porta el resto a `fs_app/services/`; un cambio de comportamiento se hace en los dos sitios
+  `../script_proyect_tree/main.sh` y porta el resto a `studio/fs_app/services/`; un cambio de comportamiento se hace en los dos sitios
   (`../docs/decisiones.md` §1).
 - **Las traducciones no existen**: el selector de idioma guarda la preferencia y la interfaz es en español.
 - **La prueba automática solo abre la ventana** (`tests/run.sh -k studio`, sin pantalla) y comprueba que los

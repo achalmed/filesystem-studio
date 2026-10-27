@@ -11,7 +11,7 @@ la herramienta).
 ## Reglas que no se negocian
 
 - **`script_hardlinks-creator` lo usa el hub**: `web/scripts/sync-theme-pubs.sh` (línea `CREADOR=`, por
-  `FILESYSTEM_STUDIO_DIR` de `core/env`) enlaza con él el tema de los 12 sitios. No se renombra, no se mueve y no
+  `FILESYSTEM_STUDIO_DIR` de `core/env.sh`) enlaza con él el tema de los 12 sitios. No se renombra, no se mueve y no
   cambia su CLI (`--batch`, `--auto`, `--dry-run`, `-d`, `--no-color`) sin correr antes
   `web/scripts/sync-theme-pubs.sh` (simula) y `--verificar`; romper los hardlinks del tema es la regresión más cara
   de este repo. Compara por SHA-256 y solo enlaza contenido idéntico; `_extensions/` se excluye a propósito.
@@ -22,7 +22,7 @@ la herramienta).
   herramienta y en su servicio de `studio/fs_app/services/`, en el mismo commit. Excepciones: la creación de
   hardlinks importa `script_hardlinks-creator/lib/` y el árbol en modo «Proyectos» ejecuta `script_proyect_tree/main.sh`.
 - **Lo común de los studios es de `core`** (`core/py-common/gui_comun`). Un arreglo ahí se hace en `core` y lo
-  prueban los tres studios; aquí quedan solo las fachadas finas de `fs_app/utils/`.
+  prueban los tres studios; aquí quedan solo las fachadas finas de `studio/fs_app/utils/`.
 - **Nombres que despistan**: el árbol es `script_proyect_tree` (con esa grafía) y escribe `estructura.txt`, un
   derivado que no se versiona (D07).
 - Repo **privado y sin remoto**: el autor decide si se publica; nunca se añade un remoto ni se empuja sin él.
