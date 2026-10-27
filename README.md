@@ -5,6 +5,18 @@ estado: activo
 # filesystem-studio/ — Filesystem Studio y sus cinco herramientas de terminal: árboles, extensiones, carpetas en lote y hardlinks
 
 <!-- suites:inicio -->
+Suites de esta carpeta (6); índice global en `meta/INDICE_SCRIPTS.md`. Patrón: M main · C config · L lib.
+
+| Suite | Carpeta | Objetivo | Escribe en | Simula | Timer | Estado | Patrón |
+|---|---|---|---|---|---|---|---|
+| `count_files_by_extension` | [filesystem-studio/script_count_files_by_extension](script_count_files_by_extension/) | sistema | ninguno | no |  | activo | `MCL` |
+| `create_folders_batch` | [filesystem-studio/script_create_folders_batch](script_create_folders_batch/) | sistema | archivos | no |  | activo | `MCL` |
+| `hardlinks_creator` | [filesystem-studio/script_hardlinks-creator](script_hardlinks-creator/) | sistema | archivos | no |  | activo | `MCL` |
+| `hardlinks_detector` | [filesystem-studio/script_hardlinks-detector](script_hardlinks-detector/) | sistema | archivos | no |  | activo | `MCL` |
+| `proyect_tree` | [filesystem-studio/script_proyect_tree](script_proyect_tree/) | sistema | archivos | no |  | activo | `MCL` |
+| `filesystem_studio` | [filesystem-studio/studio](studio/) | sistema | archivos | no |  | activo | `M··` |
+
+<sub>Bloque generado desde los `suite.yml` por `core/suites.py generar` (2026-10-27); no se edita a mano.</sub>
 <!-- suites:fin -->
 
 ## Qué es
