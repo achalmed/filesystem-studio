@@ -2,7 +2,7 @@
 tipo: readme
 estado: activo
 ---
-# filesystem/ — Filesystem Studio, GUI PySide6 de las cinco herramientas de sistema de archivos de scripts-linux
+# studio/ — Filesystem Studio, GUI PySide6 de las cinco herramientas de sistema de archivos de este repo
 <!-- suite:inicio -->
 **Suite `filesystem_studio`** · objetivo *sistema* · estado *activo* · python · interfaz gui
 
@@ -24,7 +24,7 @@ main.py --smoke
 ## Qué es
 
 Aplicación de escritorio (PySide6 / Qt6) que reúne en siete páginas las cinco herramientas de sistema de archivos
-de `scripts-linux` (suites de primer nivel que encuentra por `SCRIPTS_LINUX` de `core/env.py`), más un explorador, un tablero y un historial de reportes. No renombra ni limpia archivos: explora,
+de este repo (suites de primer nivel, junto a `studio/`, que encuentra por la raíz del repo), más un explorador, un tablero y un historial de reportes. No renombra ni limpia archivos: explora,
 cuenta extensiones, genera árboles, crea carpetas en lote y detecta o crea hardlinks.
 
 Qué escribe y dónde:
@@ -43,8 +43,8 @@ trabaja en dos fases: planificar (no toca nada) y aplicar.
 ## Uso
 
 ```bash
-python3 filesystem/main.py            # desde gui-suites/: abre la aplicación
-python3 filesystem/main.py --smoke    # construye la interfaz y sale (prueba de humo)
+python3 studio/main.py               # desde filesystem-studio/: abre la aplicación
+python3 studio/main.py --smoke        # construye la interfaz y sale (prueba de humo)
 filesystem/tools/build_resources.sh   # opcional: compila resources/resources.qrc a resources_rc.py
 ```
 
@@ -54,10 +54,10 @@ No hay más opciones de línea de órdenes; todo se configura en Archivo → Pre
 |---|---|---|
 | Dashboard | — | operaciones recientes, favoritas, últimos reportes, espacio en disco, accesos directos |
 | Explorador | — | navegación, propiedades, copiar rutas, abrir con el gestor de archivos, «Usar en…» (envía la carpeta a otra página) |
-| Árbol | `$SCRIPTS_LINUX/script_proyect_tree` | vista previa y exportación txt, md o json con `tree`; el modo «Proyectos» ejecuta su `$SCRIPTS_LINUX/script_proyect_tree/main.sh` |
-| Estadísticas | `$SCRIPTS_LINUX/script_count_files_by_extension` | escaneo recursivo, tabla ordenable y filtrable, gráfico de pastel (QtCharts), exportación CSV, Markdown o Excel |
-| Carpetas | `$SCRIPTS_LINUX/script_create_folders_batch` | lista manual o importada (TXT, CSV, Markdown), vista previa, simulación, deshacer |
-| Hardlinks | `$SCRIPTS_LINUX/script_hardlinks-detector` y `$SCRIPTS_LINUX/script_hardlinks-creator` | pestañas Detectar, Crear y Reportes; la creación usa el enlace atómico del creador |
+| Árbol | `../script_proyect_tree` | vista previa y exportación txt, md o json con `tree`; el modo «Proyectos» ejecuta su `../script_proyect_tree/main.sh` |
+| Estadísticas | `../script_count_files_by_extension` | escaneo recursivo, tabla ordenable y filtrable, gráfico de pastel (QtCharts), exportación CSV, Markdown o Excel |
+| Carpetas | `../script_create_folders_batch` | lista manual o importada (TXT, CSV, Markdown), vista previa, simulación, deshacer |
+| Hardlinks | `../script_hardlinks-detector` y `../script_hardlinks-creator` | pestañas Detectar, Crear y Reportes; la creación usa el enlace atómico del creador |
 | Reportes | — | historial de todo lo generado; abre el archivo o su carpeta |
 
 La **Consola** es un panel inferior acoplable (Ver → Consola): muestra el comando, la salida de los procesos,
@@ -90,19 +90,19 @@ Excel (`../requirements.txt`), el binario `tree` para la página Árbol, `xdg-op
 | `fs_app/services/tree_service.py` | construye la orden de `tree` y la del `main.sh` de `script_proyect_tree` |
 | `fs_app/services/scanner_service.py` | conteo de extensiones (port de `script_count_files_by_extension`) |
 | `fs_app/services/folder_service.py` | creación de carpetas (port de `script_create_folders_batch`) e importación TXT/CSV/Markdown; deshacer con `rmdir` solo de carpetas vacías |
-| `fs_app/services/hardlink_service.py` | detección nativa, plan y aplicación; importa `$SCRIPTS_LINUX/script_hardlinks-creator/lib/`; reporte Markdown |
+| `fs_app/services/hardlink_service.py` | detección nativa, plan y aplicación; importa `../script_hardlinks-creator/lib/`; reporte Markdown |
 | `fs_app/services/export_service.py` | guardado en texto, JSON, CSV, Markdown, HTML, PDF y Excel |
-| `fs_app/services/settings_service.py` | QSettings tipado y exclusiones por defecto, sobre `../comun/ajustes.py` |
-| `../comun/history_service.py` | historial de operaciones y reportes, diario de deshacer |
+| `fs_app/services/settings_service.py` | QSettings tipado y exclusiones por defecto, sobre `gui_comun/ajustes.py` |
+| `core/py-common/gui_comun/history_service.py` | historial de operaciones y reportes, diario de deshacer |
 | `fs_app/models/extension_model.py` | modelo de tabla de extensiones |
-| `../comun/workers/function_worker.py`, `../comun/workers/process_worker.py` | QThread para funciones y procesos, con progreso y cancelación |
-| `../comun/widgets/console_dock.py` | la Consola |
+| `core/py-common/gui_comun/workers/function_worker.py`, `gui_comun/workers/process_worker.py` | QThread para funciones y procesos, con progreso y cancelación |
+| `core/py-common/gui_comun/widgets/console_dock.py` | la Consola |
 | `fs_app/dialogs/preferences_dialog.py` | Preferencias |
-| `fs_app/utils/` | rutas (`fs_app/utils/paths.py`, fachada de `../comun/rutas.py`), iconos, temas y cargador de `.ui` (fachadas de `../comun/`) |
-| `../comun/format.py` | formato de fechas, tamaños y duraciones |
+| `fs_app/utils/` | rutas (`fs_app/utils/paths.py`: los backends por la raíz del repo, `DOCS_ROOT` por `gui_comun.rutas`), iconos, temas y cargador de `.ui` (fachadas de `gui_comun`) |
+| `core/py-common/gui_comun/format.py` | formato de fechas, tamaños y duraciones |
 | `resources/` | iconos SVG, `resources/resources.qrc`, temas QSS |
 | `tools/build_resources.sh` | compila el `.qrc` (opcional: sin él los SVG se leen del disco) |
-| backends | las cinco herramientas de terminal son suites de `scripts-linux` (`$SCRIPTS_LINUX/script_*`), cada una con su README; las localiza `../comun/rutas.py` |
+| backends | las cinco herramientas de terminal son suites de primer nivel de este repo (`../script_*`), cada una con su README; las localiza `fs_app/utils/paths.py` |
 
 Backends: `script_count_files_by_extension` ·
 `script_create_folders_batch` ·
@@ -120,11 +120,11 @@ Backends: `script_count_files_by_extension` ·
 - **Carpetas crea de verdad por defecto**: marque «Simulación (dry-run)» antes de «Crear carpetas» si solo quiere ver el
   resultado. Deshacer borra solo las carpetas vacías de la última creación.
 - **El modo «Proyectos» de Árbol** ofrece los grupos del backend (`all`, `pub`, `scripts`, `campustex`, `website`,
-  `extra`); `pub` y `campustex` hoy no encuentran nada (ver el README de `script_proyect_tree` en `scripts-linux`).
-- **No es la fuente de verdad de sus backends**: importa `$SCRIPTS_LINUX/script_hardlinks-creator/lib/`, ejecuta
-  `$SCRIPTS_LINUX/script_proyect_tree/main.sh` y porta el resto a `fs_app/services/`; un cambio de comportamiento se hace en los dos sitios
-  (`scripts-linux/docs/decisiones.md` §2.2).
+  `extra`); `pub` y `campustex` hoy no encuentran nada (ver `../script_proyect_tree/README.md`).
+- **No es la fuente de verdad de sus backends**: importa `../script_hardlinks-creator/lib/`, ejecuta
+  `../script_proyect_tree/main.sh` y porta el resto a `fs_app/services/`; un cambio de comportamiento se hace en los dos sitios
+  (`../docs/decisiones.md` §1).
 - **Las traducciones no existen**: el selector de idioma guarda la preferencia y la interfaz es en español.
-- **La prueba automática solo abre la ventana** (`tests/run.sh -k filesystem`, sin pantalla) y comprueba que los
+- **La prueba automática solo abre la ventana** (`tests/run.sh -k studio`, sin pantalla) y comprueba que los
   backends existen; el resto es usar la aplicación. Solo probada en
   Linux (depende de `xdg-open`).

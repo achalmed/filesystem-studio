@@ -1,10 +1,10 @@
 """
-fs_app/utils/theming.py — Temas QSS del studio: la lógica vive en comun.theming; aquí solo la carpeta de temas.
+fs_app/utils/theming.py — Temas QSS del studio: la lógica vive en gui_comun.theming; aquí solo la carpeta de temas.
 """
 
 from PySide6.QtWidgets import QApplication
 
-from comun.theming import aplicar_tema
+from gui_comun.theming import aplicar_tema
 from fs_app.utils.paths import THEMES_DIR
 
 

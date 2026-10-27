@@ -12,7 +12,7 @@ import fnmatch
 import os
 from dataclasses import dataclass, field
 
-from comun.workers.function_worker import OperationCancelled
+from gui_comun.workers.function_worker import OperationCancelled
 
 NO_EXTENSION_LABEL = "sin_extension"
 _PROGRESS_EVERY = 200  # emitir progreso cada N archivos

@@ -11,9 +11,9 @@ del backend intacto (grupos pub/scripts/campustex/website).
 import subprocess
 from pathlib import Path
 
-from comun.format import timestamp
+from gui_comun.format import timestamp
 from fs_app.utils.paths import BACKEND_TREE
-from comun.workers.function_worker import OperationCancelled
+from gui_comun.workers.function_worker import OperationCancelled
 
 FORMATS = ("txt", "md", "json")
 BACKEND_TARGETS = ("all", "pub", "scripts", "campustex", "website", "extra")

@@ -14,9 +14,9 @@ from fs_app.controllers.base import PageController
 from fs_app.models.extension_model import ExtensionTableModel, make_proxy
 from fs_app.services import export_service
 from fs_app.services.scanner_service import ScanResult, scan_extensions
-from comun.format import format_size, stamp_for_filename
+from gui_comun.format import format_size, stamp_for_filename
 from fs_app.utils.ui_loader import load_ui
-from comun.workers.function_worker import FunctionWorker
+from gui_comun.workers.function_worker import FunctionWorker
 
 try:
     from PySide6.QtCharts import QChart, QChartView, QPieSeries

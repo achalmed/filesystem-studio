@@ -11,8 +11,8 @@ import os
 from fs_app.controllers.base import PageController
 from fs_app.services import tree_service
 from fs_app.utils.ui_loader import load_ui
-from comun.workers.function_worker import FunctionWorker
-from comun.workers.process_worker import ProcessWorker
+from gui_comun.workers.function_worker import FunctionWorker
+from gui_comun.workers.process_worker import ProcessWorker
 
 _FILTERS = {"txt": "Texto (*.txt)", "md": "Markdown (*.md)",
             "json": "JSON (*.json)"}

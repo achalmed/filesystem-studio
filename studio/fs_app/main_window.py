@@ -19,11 +19,11 @@ from fs_app.controllers.reports_controller import ReportsController
 from fs_app.controllers.stats_controller import StatsController
 from fs_app.controllers.tree_controller import TreeController
 from fs_app.dialogs.preferences_dialog import PreferencesDialog
-from comun.history_service import HistoryService
+from gui_comun.history_service import HistoryService
 from fs_app.services.settings_service import SettingsService
 from fs_app.utils.icons import get_icon
 from fs_app.utils.ui_loader import load_ui
-from comun.widgets.console_dock import ConsoleDock
+from gui_comun.widgets.console_dock import ConsoleDock
 
 APP_VERSION = "1.0.0"
 
@@ -134,6 +134,6 @@ class MainWindow:
             "Suite unificada de gestión del sistema de archivos:<br>"
             "árboles de directorios, estadísticas por extensión, creación "
             "masiva de carpetas y hardlinks.<br><br>"
-            "Los scripts originales son suites de <code>scripts-linux</code> y siguen "
+            "Los scripts originales son suites de <code>filesystem-studio</code> y siguen "
             "siendo utilizables desde la línea de comandos.<br><br>"
             "Autor: Edison Achalma (@achalmed)")

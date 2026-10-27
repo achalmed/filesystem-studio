@@ -19,7 +19,7 @@ from fs_app.services.folder_service import (
     FolderResult,
 )
 from fs_app.utils.ui_loader import load_ui
-from comun.workers.function_worker import FunctionWorker
+from gui_comun.workers.function_worker import FunctionWorker
 
 _STATUS_LABEL = {ST_OK: "✓ se creará", ST_EXISTS: "• ya existe",
                  ST_REJECTED: "✗ rechazada", ST_FAILED: "✗ error"}

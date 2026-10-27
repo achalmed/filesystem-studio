@@ -1,4 +1,4 @@
-"""tests/test_hardlinks_creator.py — exclusiones del creador de hardlinks a cualquier profundidad (2026-10-08).
+"""tests/test_hardlinks_creator.py — exclusiones del creador de hardlinks a cualquier profundidad (2026-10-08; vino de scripts-linux).
 
 Con la búsqueda en el hub, los pubs anidados (`_pubs/<pub>/_site`, `_pubs/<pub>/_extensions`) quedaban dentro porque
 las exclusiones solo valían en la raíz; un nombre suelto excluye ahora la carpeta donde esté."""

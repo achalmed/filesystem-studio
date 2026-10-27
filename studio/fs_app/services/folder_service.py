@@ -16,7 +16,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from comun.workers.function_worker import OperationCancelled
+from gui_comun.workers.function_worker import OperationCancelled
 
 # Estados de cada carpeta del plan / resultado
 ST_OK = "ok"            # se crearía / se creó

@@ -1,0 +1,4 @@
+# requirements.txt — dependencias de Filesystem Studio (PySide6/Qt6). Las cinco herramientas de terminal solo necesitan bash, python3 y tree.
+PySide6>=6.5
+# exportación a Excel (Estadísticas y Reportes)
+openpyxl>=3.1

@@ -13,7 +13,7 @@ from PySide6.QtCore import (
 )
 
 from fs_app.services.scanner_service import ExtensionEntry
-from comun.format import format_size
+from gui_comun.format import format_size
 
 HEADERS = ["Extensión", "Cantidad", "Tamaño", "% archivos"]
 

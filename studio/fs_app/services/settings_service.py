@@ -2,7 +2,7 @@
 services/settings_service.py — Envoltorio tipado sobre QSettings.
 
 Las preferencias propias de Filesystem Studio; las comunes (tema, formato de exportación, rutas de
-reportes y último directorio) viven en comun.ajustes.AjustesBase.
+reportes y último directorio) viven en gui_comun.ajustes.AjustesBase.
 Los valores por defecto de exclusiones provienen de los config de los
 scripts originales (proyect_tree + hardlinks-creator), unificados aquí
 en un único perfil.
@@ -10,7 +10,7 @@ en un único perfil.
 
 import os
 
-from comun.ajustes import AjustesBase
+from gui_comun.ajustes import AjustesBase
 from fs_app.utils.paths import DOCS_ROOT, REPORTS_DIR
 
 # Unión de DEFAULT_EXCLUDE_DIRS (proyect_tree) y DEFAULT_EXCLUDED_DIRS

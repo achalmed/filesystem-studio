@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from fs_app.controllers.base import PageController
-from comun.format import format_size
+from gui_comun.format import format_size
 from fs_app.utils.icons import get_icon
 
 _SHORTCUTS = [

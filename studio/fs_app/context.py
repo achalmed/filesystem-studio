@@ -13,9 +13,9 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from fs_app.main_window import MainWindow
-    from comun.history_service import HistoryService
+    from gui_comun.history_service import HistoryService
     from fs_app.services.settings_service import SettingsService
-    from comun.widgets.console_dock import ConsoleDock
+    from gui_comun.widgets.console_dock import ConsoleDock
 
 
 class AppContext:

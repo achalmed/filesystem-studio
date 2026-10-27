@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from comun.format import format_size
+from gui_comun.format import format_size
 
 
 class PropertiesDialog(QDialog):

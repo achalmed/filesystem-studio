@@ -12,9 +12,9 @@ from PySide6.QtWidgets import QFileDialog, QTreeWidgetItem
 from fs_app.controllers.base import PageController
 from fs_app.services import export_service, hardlink_service
 from fs_app.services.hardlink_service import DetectionResult, LinkPlan
-from comun.format import format_size, stamp_for_filename
+from gui_comun.format import format_size, stamp_for_filename
 from fs_app.utils.ui_loader import load_ui
-from comun.workers.function_worker import FunctionWorker
+from gui_comun.workers.function_worker import FunctionWorker
 
 
 class HardlinksController(PageController):

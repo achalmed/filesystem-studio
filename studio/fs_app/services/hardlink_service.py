@@ -9,7 +9,7 @@ Une las dos herramientas originales en un solo servicio:
   cancelación y datos estructurados sin parsear la salida del script.
 
 * CREACIÓN — REUTILIZA el código Python de script_hardlinks-creator
-  (suite de SCRIPTS_LINUX): compute_sha256, build_exclusion_set, scan_files y el
+  (suite de este repo): compute_sha256, build_exclusion_set, scan_files y el
   enlace atómico _atomic_link (rename → link → restaurar) se importan
   directamente; aquí solo se re-orquesta el flujo en dos fases
   (planificar → aplicar) para encajar con la vista previa de la GUI.
@@ -19,9 +19,9 @@ import os
 import sys
 from dataclasses import dataclass, field
 
-from comun.format import format_size, timestamp
+from gui_comun.format import format_size, timestamp
 from fs_app.utils.paths import BACKEND_HL_CREATOR
-from comun.workers.function_worker import OperationCancelled
+from gui_comun.workers.function_worker import OperationCancelled
 
 # ---------------------------------------------------------------------------
 # Reutilización del backend Python (hardlinks-creator)
