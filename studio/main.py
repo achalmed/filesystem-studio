@@ -37,7 +37,7 @@ def datos_lanzador() -> dict:
     from fs_app.utils.theming import ACENTO
     return dict(app_id=APP_ID, nombre="Filesystem Studio", comentario="Árboles de carpetas, extensiones, carpetas en lote y hardlinks",
                 orden=[sys.executable, str(_AQUI / "main.py")], logo_svg=svg_icono("explorer"), acento=ACENTO,
-                categorias="Utility;FileTools;System;", palabras="archivos;carpetas;árbol;hardlinks;extensiones;")
+                categorias="Utility;FileTools;", palabras="archivos;carpetas;árbol;hardlinks;extensiones;")
 
 
 def main() -> int:
