@@ -12,8 +12,4 @@
     <file alias="console.svg">icons/console.svg</file>
     <file alias="settings.svg">icons/settings.svg</file>
   </qresource>
-  <qresource prefix="/themes">
-    <file alias="dark.qss">themes/dark.qss</file>
-    <file alias="light.qss">themes/light.qss</file>
-  </qresource>
 </RCC>

@@ -8,7 +8,7 @@ destruya un QThread en ejecución).
 """
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QListWidgetItem, QMessageBox
+from PySide6.QtWidgets import QApplication, QListWidgetItem, QMessageBox
 
 from fs_app.context import AppContext
 from fs_app.controllers.dashboard_controller import DashboardController
@@ -21,9 +21,16 @@ from fs_app.controllers.tree_controller import TreeController
 from fs_app.dialogs.preferences_dialog import PreferencesDialog
 from gui_comun.history_service import HistoryService
 from fs_app.services.settings_service import SettingsService
-from fs_app.utils.icons import get_icon
+from fs_app.utils.icons import get_icon, svg_icono
+from fs_app.utils.theming import apply_theme
 from fs_app.utils.ui_loader import load_ui
+from gui_comun.theming import disenador_de
 from gui_comun.widgets.console_dock import ConsoleDock
+from gui_comun.widgets.marco import montar_studio
+
+# Botones que llevan la acción principal de su página: van con el color del acento
+_PRIMARIOS = {"tree": ("btnPreview",), "stats": ("btnScan",), "folders": ("btnCreate",),
+              "hardlinks": ("btnDetect", "btnApply")}
 
 APP_VERSION = "1.0.0"
 
@@ -48,7 +55,7 @@ class MainWindow:
         self.controllers: dict[str, object] = {}
         self._page_order: list[str] = []
         pages = [
-            ("dashboard", "Dashboard", "dashboard", DashboardController),
+            ("dashboard", "Inicio", "dashboard", DashboardController),
             ("explorer", "Explorador", "explorer", ExplorerController),
             ("tree", "Árbol", "tree", TreeController),
             ("stats", "Estadísticas", "stats", StatsController),
@@ -70,6 +77,9 @@ class MainWindow:
 
         self.ui.sidebar.currentRowChanged.connect(self._on_page_changed)
         self.ui.sidebar.setCurrentRow(0)
+
+        # ------------------------------------------- marco común (gui_comun)
+        self._montar_marco()
 
         # ------------------------------------------------------------ menús
         self.ui.actionSalir.triggered.connect(self.ui.close)
@@ -115,6 +125,17 @@ class MainWindow:
             self._workers.remove(worker)
 
     # ------------------------------------------------------------- private
+    def _montar_marco(self) -> None:
+        """Barra lateral con marca, paleta (Ctrl+K), avisos y consola plegada hasta que se pida (gui_comun)."""
+        app = QApplication.instance()
+        disenador = disenador_de(app) or apply_theme(app, self.settings.theme())
+        self.marco = montar_studio(
+            self, nombre="Filesystem Studio", subtitulo="Archivos y carpetas", logo_svg=svg_icono("explorer"),
+            disenador=disenador, primarios=_PRIMARIOS, peligro=("btnUndo",),
+            herramientas={"tree": "Generar un árbol de directorios", "stats": "Analizar extensiones de una carpeta",
+                          "folders": "Crear carpetas en lote", "hardlinks": "Detectar o crear hardlinks",
+                          "explorer": "Explorar una carpeta", "reports": "Ver los reportes guardados"})
+
     def _on_page_changed(self, row: int) -> None:
         self.ui.stack.setCurrentIndex(row)
         page_id = self._page_order[row]
@@ -126,6 +147,7 @@ class MainWindow:
         dialog = PreferencesDialog(self.settings, parent=self.ui)
         if dialog.exec():
             self.console.log("ok", "Preferencias guardadas.")
+            self.marco.avisar("Preferencias guardadas", "", "ok")
 
     def _about(self) -> None:
         QMessageBox.about(

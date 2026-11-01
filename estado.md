@@ -1,7 +1,7 @@
 ---
 tipo: estado
 estado: activo
-actualizado: 2026-10-27
+actualizado: 2026-10-31
 ---
 # estado.md — filesystem-studio (privado y sin remoto)
 
@@ -12,6 +12,7 @@ Lo primero que se lee y lo último que se escribe en cada sesión (regla 10 de l
 
 | fecha | qué | dónde se ve |
 |---|---|---|
+| 2026-10-31 | **Interfaz renovada** con el diseño común de `gui_comun` (acento verde): barra lateral plegable con marca, paleta Ctrl+K, avisos, consola oculta que avisa al terminar, portada «Inicio» con cifras y mosaicos, gráfico de extensiones propio (sin QtCharts); las hojas `.qss`, retiradas | `studio/README.md` §Uso; `python3 -m pytest -q tests` |
 | 2026-10-27 | nace el repo (sesión 9 de la cola de la auditoría posterior): la GUI de la carpeta filesystem/ de gui-suites y las cinco herramientas de `scripts-linux`, cada una con su historia; lo común, en `core/py-common/gui_comun`; `sync-theme-pubs.sh` del hub usa el creador de hardlinks desde aquí | `docs/decisiones.md` §4; `meta/programa/08-mantenimiento/studios-independientes-2026-10-27.md`; `tests/run.sh` (10 y 1 `xfail`) |
 
 ## En curso

@@ -8,23 +8,19 @@ y exportación a CSV, Markdown y Excel.
 
 import os
 
-from PySide6.QtGui import QPainter
 
 from fs_app.controllers.base import PageController
 from fs_app.models.extension_model import ExtensionTableModel, make_proxy
 from fs_app.services import export_service
-from fs_app.services.scanner_service import ScanResult, scan_extensions
+from fs_app.services.scanner_service import NO_EXTENSION_LABEL, ScanResult, scan_extensions
 from gui_comun.format import format_size, stamp_for_filename
 from fs_app.utils.ui_loader import load_ui
 from gui_comun.workers.function_worker import FunctionWorker
 
-try:
-    from PySide6.QtCharts import QChart, QChartView, QPieSeries
-    _CHARTS = True
-except ImportError:
-    _CHARTS = False
+from gui_comun.diseno import clase
+from gui_comun.widgets.grafico_barras import GraficoBarras
 
-_TOP_SLICES = 8
+_TOP_SLICES = 10
 
 
 class StatsController(PageController):
@@ -42,16 +38,11 @@ class StatsController(PageController):
         ui.tableView.setModel(self.proxy)
         ui.editFilter.textChanged.connect(self.proxy.setFilterFixedString)
 
-        if _CHARTS:
-            self.chart = QChart()
-            self.chart.setTitle("Distribución por extensión")
-            self.chart_view = QChartView(self.chart)
-            self.chart_view.setRenderHint(QPainter.Antialiasing)
-            ui.chartContainer.layout().addWidget(self.chart_view)
-        else:
-            from PySide6.QtWidgets import QLabel
-            ui.chartContainer.layout().addWidget(
-                QLabel("QtCharts no disponible — instala PySide6-Addons."))
+        # gráfico propio (gui_comun): no depende de QtCharts y sigue al tema
+        self.chart = GraficoBarras("Extensiones más frecuentes", "Escanea una carpeta para ver su distribución.")
+        ui.chartContainer.layout().setContentsMargins(16, 0, 0, 0)
+        ui.chartContainer.layout().addWidget(self.chart)
+        clase(ui.lblSummary, "suave")
 
         ui.btnBrowse.clicked.connect(
             lambda: self.browse_directory(ui.editDirectory))
@@ -95,17 +86,16 @@ class StatsController(PageController):
             f"Escaneadas {result.total_files:,} archivos", result.directory)
 
     def _update_chart(self, entries, total_files: int) -> None:
-        if not _CHARTS or total_files == 0:
+        if total_files == 0:
+            self.chart.poner([])
             return
-        series = QPieSeries()
-        top = entries[:_TOP_SLICES]
-        rest = sum(e.count for e in entries[_TOP_SLICES:])
-        for entry in top:
-            series.append(f".{entry.extension} ({entry.count})", entry.count)
-        if rest:
-            series.append(f"otras ({rest})", rest)
-        self.chart.removeAllSeries()
-        self.chart.addSeries(series)
+        top = sorted(entries, key=lambda e: -e.count)[:_TOP_SLICES]
+        filas = [("(sin extensión)" if e.extension in ("", NO_EXTENSION_LABEL) else f".{e.extension}", e.count,
+                  f"{e.count:,} · {e.count * 100 / total_files:.0f} %") for e in top]
+        rest = total_files - sum(e.count for e in top)
+        if rest > 0:
+            filas.append(("otras", rest, f"{rest:,} · {rest * 100 / total_files:.0f} %"))
+        self.chart.poner(filas)
 
     # ---------------------------------------------------------- exportación
     def _export(self, fmt: str) -> None:

@@ -48,6 +48,19 @@ python3 studio/main.py --smoke        # construye la interfaz y sale (prueba de 
 filesystem/tools/build_resources.sh   # opcional: compila resources/resources.qrc a resources_rc.py
 ```
 
+La ventana sigue el diseño común de los studios (`core/py-common/gui_comun`, decisiones §2.11 de `core`): barra lateral
+con la marca, plegable a solo iconos; tema claro, oscuro o el del sistema; la consola, oculta hasta que se pide, y un
+aviso en la esquina cuando una tarea termina o falla.
+
+| atajo | qué hace |
+|---|---|
+| Ctrl+K | paleta de comandos: escribir el nombre de una página o una acción y pulsar Intro |
+| Ctrl+1 … Ctrl+9 | ir a la página de ese número de la barra lateral |
+| Ctrl+J | mostrar u ocultar la consola (también el botón «Consola» de la barra de estado) |
+| Ctrl+B | plegar o desplegar la barra lateral |
+| Ctrl+Mayús+L | pasar de tema claro a oscuro y al revés |
+| Ctrl+, | preferencias |
+
 No hay más opciones de línea de órdenes; todo se configura en Archivo → Preferencias.
 
 | página | backend que lanza o porta | qué hace |
@@ -98,9 +111,9 @@ Excel (`../requirements.txt`), el binario `tree` para la página Árbol, `xdg-op
 | `core/py-common/gui_comun/workers/function_worker.py`, `core/py-common/gui_comun/workers/process_worker.py` | QThread para funciones y procesos, con progreso y cancelación |
 | `core/py-common/gui_comun/widgets/console_dock.py` | la Consola |
 | `fs_app/dialogs/preferences_dialog.py` | Preferencias |
-| `studio/fs_app/utils/` | rutas (`fs_app/utils/paths.py`: los backends por la raíz del repo, `DOCS_ROOT` por `gui_comun.rutas`), iconos, temas y cargador de `.ui` (fachadas de `gui_comun`) |
+| `studio/fs_app/utils/` | rutas (`fs_app/utils/paths.py`: los backends por la raíz del repo, `DOCS_ROOT` por `gui_comun.rutas`), iconos, tema (acento verde) y cargador de `.ui` (fachadas de `gui_comun`) |
 | `core/py-common/gui_comun/format.py` | formato de fechas, tamaños y duraciones |
-| `resources/` | iconos SVG, `resources/resources.qrc`, temas QSS |
+| `resources/` | iconos SVG (se repintan con el tema) y `resources/resources.qrc`; el tema lo genera `gui_comun.diseno` |
 | `tools/build_resources.sh` | compila el `.qrc` (opcional: sin él los SVG se leen del disco) |
 | backends | las cinco herramientas de terminal son suites de primer nivel de este repo (`../script_*`), cada una con su README; las localiza `fs_app/utils/paths.py` |
 
