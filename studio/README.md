@@ -48,7 +48,7 @@ python3 studio/main.py --smoke        # construye la interfaz y sale (prueba de 
 filesystem/tools/build_resources.sh   # opcional: compila resources/resources.qrc a resources_rc.py
 ```
 
-La ventana sigue el diseño común de los studios (`core/py-common/gui_comun`, decisiones §2.11 de `core`): barra lateral
+La ventana sigue el diseño común de los studios (`gui-comun` (paquete `gui_comun`), decisiones §2.11 de `core`): barra lateral
 con la marca, plegable a solo iconos; tema claro, oscuro o el del sistema; la consola, oculta hasta que se pide, y un
 aviso en la esquina cuando una tarea termina o falla.
 
@@ -105,14 +105,14 @@ Excel (`../requirements.txt`), el binario `tree` para la página Árbol, `xdg-op
 | `fs_app/services/folder_service.py` | creación de carpetas (port de `script_create_folders_batch`) e importación TXT/CSV/Markdown; deshacer con `rmdir` solo de carpetas vacías |
 | `fs_app/services/hardlink_service.py` | detección nativa, plan y aplicación; importa `../script_hardlinks-creator/lib/`; reporte Markdown |
 | `fs_app/services/export_service.py` | guardado en texto, JSON, CSV, Markdown, HTML, PDF y Excel |
-| `fs_app/services/settings_service.py` | QSettings tipado y exclusiones por defecto, sobre `core/py-common/gui_comun/ajustes.py` |
-| `core/py-common/gui_comun/history_service.py` | historial de operaciones y reportes, diario de deshacer |
+| `fs_app/services/settings_service.py` | QSettings tipado y exclusiones por defecto, sobre `gui-comun/gui_comun/ajustes.py` |
+| `gui-comun/gui_comun/history_service.py` | historial de operaciones y reportes, diario de deshacer |
 | `fs_app/models/extension_model.py` | modelo de tabla de extensiones |
-| `core/py-common/gui_comun/workers/function_worker.py`, `core/py-common/gui_comun/workers/process_worker.py` | QThread para funciones y procesos, con progreso y cancelación |
-| `core/py-common/gui_comun/widgets/console_dock.py` | la Consola |
+| `gui-comun/gui_comun/workers/function_worker.py`, `gui-comun/gui_comun/workers/process_worker.py` | QThread para funciones y procesos, con progreso y cancelación |
+| `gui-comun/gui_comun/widgets/console_dock.py` | la Consola |
 | `fs_app/dialogs/preferences_dialog.py` | Preferencias |
 | `studio/fs_app/utils/` | rutas (`fs_app/utils/paths.py`: los backends por la raíz del repo, `DOCS_ROOT` por `gui_comun.rutas`), iconos, tema (acento verde) y cargador de `.ui` (fachadas de `gui_comun`) |
-| `core/py-common/gui_comun/format.py` | formato de fechas, tamaños y duraciones |
+| `gui-comun/gui_comun/format.py` | formato de fechas, tamaños y duraciones |
 | `resources/` | iconos SVG (se repintan con el tema) y `resources/resources.qrc`; el tema lo genera `gui_comun.diseno` |
 | `tools/build_resources.sh` | compila el `.qrc` (opcional: sin él los SVG se leen del disco) |
 | backends | las cinco herramientas de terminal son suites de primer nivel de este repo (`../script_*`), cada una con su README; las localiza `fs_app/utils/paths.py` |
