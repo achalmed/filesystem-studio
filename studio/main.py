@@ -28,12 +28,29 @@ ORG_NAME = "EdisonAchalma"
 APP_NAME = "FilesystemStudio"
 
 
+APP_ID = "filesystem-studio"
+
+
+def datos_lanzador() -> dict:
+    """El acceso directo en el menú de aplicaciones (gui_comun.lanzador)."""
+    from fs_app.utils.icons import svg_icono
+    from fs_app.utils.theming import ACENTO
+    return dict(app_id=APP_ID, nombre="Filesystem Studio", comentario="Árboles de carpetas, extensiones, carpetas en lote y hardlinks",
+                orden=[sys.executable, str(_AQUI / "main.py")], logo_svg=svg_icono("explorer"), acento=ACENTO,
+                categorias="Utility;FileTools;System;", palabras="archivos;carpetas;árbol;hardlinks;extensiones;")
+
+
 def main() -> int:
+    from gui_comun import lanzador
+    atendido = lanzador.desde_main(sys.argv[1:], **datos_lanzador())   # --instalar-lanzador / --quitar-lanzador
+    if atendido is not None:
+        return atendido
     smoke = "--smoke" in sys.argv
 
     preparar_plataforma()                 # sin el plugin de Wayland, XWayland sin aviso
     QApplication.setOrganizationName(ORG_NAME)
     QApplication.setApplicationName(APP_NAME)
+    QApplication.setDesktopFileName(APP_ID)    # la ventana se agrupa con su acceso directo (Wayland)
     app = QApplication(sys.argv)
 
     settings = SettingsService()
