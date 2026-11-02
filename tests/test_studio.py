@@ -39,11 +39,11 @@ app.motor.warnings.connect(lambda avisos: errores.extend(a.toString() for a in a
 ok = app.cargar(aplicacion.QML_DIR / "Main.qml")
 raiz = app.motor.rootObjects()[0] if ok else None
 titulo = raiz.property("title") if raiz else ""
-piezas["espacio"].fijarHerramienta("detectar")           # Ejecutar cambia de texto con la herramienta
-ejecutar = piezas["acciones"].accion("herr.ejecutar").textoPlano
 QTimer.singleShot(600, app.app.quit); app.app.exec(); app.cerrar()
-print(json.dumps({"ok": ok, "titulo": titulo, "errores": errores, "acciones": piezas["acciones"].nombres(),
-                  "menus": [m["titulo"] for m in piezas["acciones"].menus], "barra": piezas["acciones"].barra, "ejecutar": ejecutar}))
+a = piezas["acciones"]
+print(json.dumps({"ok": ok, "titulo": titulo, "errores": errores, "acciones": a.nombres(), "menus": [m["titulo"] for m in a.menus],
+                  "atajos": {n: a[n].atajo for n in a.nombres()}, "operaciones": {n: [a[n].operacion, a[n].requiereConfirmacion] for n in a.nombres()},
+                  "conflictos": a.conflictos()}))
 """
 
 COMPONENTE = """
@@ -59,7 +59,8 @@ app.motor.warnings.connect(lambda avisos: errores.extend(a.toString() for a in a
 nombre, carpeta = sys.argv[2], sys.argv[3]
 ruta = os.path.join(os.environ["XDG_CACHE_HOME"], "Prueba_" + nombre + ".qml")
 os.makedirs(os.path.dirname(ruta), exist_ok=True)
-open(ruta, "w").write('import QtQuick\\nimport GuiComun\\nimport "file://%s/%s"\\nVentanaStudio { id: ventana; acciones: studio.acciones; visible: false; %s { id: objeto } }\\n' % (str(aplicacion.QML_DIR), carpeta, nombre))
+props = sys.argv[4]
+open(ruta, "w").write('import QtQuick\\nimport GuiComun\\nimport "file://%s/%s"\\nVentanaBase { id: ventana; acciones: studio.acciones; visible: false; %s { id: objeto; %s } }\\n' % (str(aplicacion.QML_DIR), carpeta, nombre, props))
 ok = app.cargar(ruta)
 QTimer.singleShot(400, app.app.quit); app.app.exec(); app.cerrar()
 print(json.dumps({"ok": ok, "errores": errores}))
@@ -110,18 +111,19 @@ def test_abre_y_cierra_su_ventana(tmp_path):
     assert "Filesystem Studio" in datos["titulo"]
     graves = [e for e in datos["errores"] if "TypeError" in e or "ReferenceError" in e or "is not a type" in e or "Cannot assign" in e]
     assert not graves, "\n".join(graves)
-    # las operaciones de rediseno.md §3.3, cada una registrada una sola vez
-    for n in ("archivo.abrir_carpeta", "archivo.subir", "archivo.favorita", "archivo.dolphin", "archivo.terminal", "archivo.copiar",
-              "editar.filtrar", "editar.todo", "editar.importar", "ver.ocultos", "ver.expandir", "ver.contraer",
-              "herr.ejecutar", "herr.aplicar", "herr.cancelar", "herr.deshacer", "herr.exportar", "herr.reporte", "herr.proyectos",
-              "explorar.abrir", "explorar.usar", "explorar.propiedades", "reporte.abrir", "reporte.carpeta", "reporte.quitar",
-              "ventana.navegacion", "ventana.detalles", "ventana.inferior", "ventana.paleta", "app.ajustes", "app.acerca", "app.salir"):
+    # las órdenes de la reingeniería (docs/reingenieria.md §3), cada una registrada una sola vez; sin los paneles de VentanaStudio
+    for n in ("archivo.abrir_carpeta", "archivo.subir", "archivo.inicio", "archivo.favorita", "archivo.dolphin", "archivo.terminal",
+              "archivo.copiar", "lab.analizar", "lab.duplicados", "lab.hardlinks", "lab.informe", "lab.ocultos", "op.ejecutar",
+              "op.deshacer", "op.descartar", "ver.salida", "herr.proyectos", "ventana.paleta", "app.ajustes", "app.acerca", "app.salir"):
         assert n in datos["acciones"], n
-    for i, h in enumerate(("explorar", "arbol", "extensiones", "carpetas", "detectar", "crear", "reportes"), start=1):
-        assert f"ver.herr.{h}" in datos["acciones"], h
-    assert datos["menus"] == ["&Archivo", "&Editar", "&Ver", "&Herramienta", "A&justes", "Ay&uda"]
-    assert datos["barra"] == ["herr.ejecutar", "herr.aplicar", "|", "herr.exportar"]
-    assert datos["ejecutar"] == "Detectar hardlinks"
+    for i, h in enumerate(("mapa", "extensiones", "duplicados", "enlaces", "comparar", "operaciones", "informes"), start=1):
+        assert datos["atajos"][f"ver.instr.{h}"] == f"Ctrl+{i}", h
+    assert not {"ventana.navegacion", "ventana.detalles", "ventana.inferior"} & set(datos["acciones"])
+    assert datos["menus"] == ["&Archivo", "&Laboratorio", "&Operación", "&Ver", "&Herramientas", "A&justes", "Ay&uda"]
+    assert datos["atajos"]["lab.analizar"] == "F5" and datos["atajos"]["op.ejecutar"] == "Ctrl+Return" and datos["conflictos"] == {}
+    # F5 solo lee; Ctrl+Intro escribe (y la ventana confirma); deshacer borra (confirmado siempre)
+    assert datos["operaciones"]["lab.analizar"] == ["lectura", False] and datos["operaciones"]["op.ejecutar"][0] == "escritura"
+    assert datos["operaciones"]["op.deshacer"] == ["eliminacion", True]
 
 
 @requiere_sistema
@@ -134,12 +136,17 @@ def test_main_smoke(tmp_path):
 
 
 COMPONENTES = sorted((p.parent.name, p.stem) for p in QML.glob("*/*.qml"))
+# lo que cada componente necesita (2026-11-02: reciben su controlador y, si confirman, la ventana)
+_LAB = "laboratorio: studio.laboratorio"
+PROPIEDADES = {"VistaMapa": _LAB, "VistaExtensiones": _LAB, "VistaDuplicados": _LAB, "VistaEnlaces": _LAB, "VistaComparar": _LAB,
+               "VistaInformes": _LAB, "MapaEspacio": _LAB + "; width: 400; height: 300",
+               "VistaOperaciones": "operacion: studio.operacion; ventana: ventana", "PasosOperacion": 'pasos: ["Plan", "Afectados"]; alcanzado: 1'}
 
 
 @requiere_sistema
 @pytest.mark.parametrize("carpeta,nombre", COMPONENTES, ids=[f"{c}/{n}" for c, n in COMPONENTES])
 def test_cada_componente_qml(carpeta, nombre, tmp_path):
-    r = correr_python(COMPONENTE, entorno_gui(tmp_path), nombre, carpeta)
+    r = correr_python(COMPONENTE, entorno_gui(tmp_path), nombre, carpeta, PROPIEDADES.get(nombre, ""))
     assert r.returncode == 0, r.stderr[-3000:]
     datos = json.loads(r.stdout.strip().splitlines()[-1])
     assert datos["ok"], r.stderr[-3000:]
@@ -161,7 +168,8 @@ def test_sin_marca_dentro_de_la_ventana():
     """Ningún nombre ni logotipo del studio dentro de la ventana (rediseno.md): el título lo pone KWin."""
     codigo = "\n".join(l.split("//")[0] for l in (QML / "Main.qml").read_text(encoding="utf-8").splitlines())
     assert "logotipo" not in codigo.lower() and "logo_svg" not in codigo and "marca.svg" not in codigo
-    assert 'text: "Filesystem Studio"' not in codigo and "Kirigami.Heading" not in codigo.split("centro:")[0]
+    assert 'text: "Filesystem Studio"' not in codigo
+    assert not [l for l in codigo.splitlines() if "text:" in l and "Filesystem Studio" in l]
 
 
 def test_controles_sin_texto_con_nombre_accesible():

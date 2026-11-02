@@ -1,15 +1,14 @@
 """fs_app/aplicacion.py — arma Filesystem Studio: la aplicación (gui_comun.nucleo), los servicios, los controladores,
-el registro de acciones (menú, barra, menú contextual, paleta, atajos) y carga `qml/Main.qml`.
+el registro de acciones (menú, paleta, atajos) y carga `qml/Main.qml`.
 
-Toda operación existe una sola vez, aquí, en `Acciones`. «Ejecutar» (F5) y «Aplicar» (Ctrl+Intro) son dos acciones
-cuyo texto, icono y disponibilidad cambian con la herramienta activa (`Espacio.herramienta`); lo que necesita un
-diálogo lo pide a QML por `Interfaz.pedir(nombre)`, y QML llama de vuelta a los controladores. Python no construye
-interfaz.
+Reingeniería 2026-11-02: un laboratorio de sistemas de archivos (`docs/reingenieria.md`). Toda operación existe una
+sola vez, aquí, en `Acciones`, con su estado (lectura, escritura, eliminación); F5 analiza siempre (no cambia de
+sentido con la herramienta) y Ctrl+Intro ejecuta el paso 4 de la operación planificada, tras confirmar. Lo que necesita
+la interfaz se pide a QML por `Interfaz.pedir(nombre)`. Python no construye interfaz.
 """
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 from gui_comun.acciones import Acciones, StandardKey
@@ -21,28 +20,29 @@ from gui_comun.tareas import Tareas
 
 from fs_app.controladores.ajustes import Ajustes
 from fs_app.controladores.arbol import Arbol
-from fs_app.controladores.carpetas import Carpetas
-from fs_app.controladores.espacio import HERRAMIENTAS, Espacio
-from fs_app.controladores.explorador import Explorador
-from fs_app.controladores.extensiones import Extensiones
+from fs_app.controladores.espacio import Espacio
 from fs_app.controladores.hardlinks import Hardlinks
+from fs_app.controladores.laboratorio import Laboratorio
+from fs_app.controladores.operacion import Operacion
 from fs_app.controladores.reportes import Reportes
 from fs_app.services.settings_service import SettingsService
 from fs_app.utils.paths import QML_DIR, RECURSOS_DIR, REPO
 
 APP_ID = "filesystem-studio"
 NOMBRE = "Filesystem Studio"
-APP_VERSION = "2.0.0"
+APP_VERSION = "3.0.0"
 ORG_NAME = "EdisonAchalma"
 APP_NAME = "FilesystemStudio"            # el applicationName de QSettings de 1.x: las preferencias se conservan
-DESCRIPCION = ("Una carpeta de trabajo y siete herramientas sobre ella: explorar, dibujar su estructura, contar los archivos "
-               "por extensión, crear carpetas en lote, detectar o crear hardlinks y revisar los reportes. Las cinco "
-               "herramientas de terminal del repositorio siguen funcionando por su cuenta.")
+DESCRIPCION = ("Un laboratorio de sistemas de archivos: el mapa del espacio de una carpeta (árbol con tamaños y treemap), "
+               "lo que ocupa cada tipo de archivo, los duplicados por contenido, los hardlinks y los enlaces simbólicos, "
+               "la comparación de dos carpetas, las escrituras en seis pasos (plan, afectados, conflictos, ejecutar, "
+               "verificar, informe) y los informes de auditoría. Las cinco herramientas de terminal del repositorio siguen "
+               "funcionando por su cuenta.")
 ACENTO = "verde"                          # el icono del lanzador: la única marca del studio
 
 
 def datos_lanzador() -> dict:
-    return dict(app_id=APP_ID, nombre=NOMBRE, comentario="Árboles de carpetas, extensiones, carpetas en lote y hardlinks",
+    return dict(app_id=APP_ID, nombre=NOMBRE, comentario="El espacio de una carpeta, duplicados, hardlinks y operaciones verificadas",
                 orden=["/usr/bin/python3", str(Path(__file__).resolve().parents[1] / "main.py")],
                 logo_svg=(RECURSOS_DIR / "marca.svg").read_text(encoding="utf-8"), acento=ACENTO,
                 categorias="Utility;FileTools;", palabras="archivos;carpetas;árbol;hardlinks;extensiones;")
@@ -66,150 +66,99 @@ def construir(app: Aplicacion) -> dict:
     tareas = Tareas(consola)
     interfaz = Interfaz()
     espacio = Espacio(settings, history, consola)
-    explorador = Explorador(espacio)
     arbol = Arbol(espacio, settings, consola, tareas)
-    extensiones = Extensiones(espacio, settings, consola, tareas)
-    carpetas = Carpetas(espacio, settings, consola, tareas)
     hardlinks = Hardlinks(espacio, settings, consola, tareas)
     reportes = Reportes(espacio, settings, consola)
+    laboratorio = Laboratorio(espacio, settings, consola, tareas)
+    operacion = Operacion(espacio, laboratorio, settings, consola, tareas)
     ajustes = Ajustes(settings, espacio)
     acciones = Acciones()
-    acciones.estandar(NOMBRE)
-    pedir = lambda nombre: (lambda *_: interfaz.pedir.emit(nombre, {}))
-
-    # la ruta sobre la que actúan Dolphin, terminal y copiar: el elemento seleccionado en Explorar o la carpeta de trabajo
-    def objetivo() -> str:
-        h = espacio.herramienta
-        if h == "explorar" and explorador.rutaSeleccionada:
-            return explorador.rutaSeleccionada
-        if h in ("detectar", "crear") and hardlinks.rutaSeleccionada:
-            return hardlinks.rutaSeleccionada
-        return espacio.carpeta
+    # sin los conmutadores de paneles de VentanaStudio; F11 pantalla completa
+    acciones.estandar(NOMBRE, paneles=False, atajos={"ventana.pantalla_completa": "F11"})
+    pedir = lambda nombre, **datos: (lambda *_: interfaz.pedir.emit(nombre, datos))
 
     # --- Archivo
-    acciones.registrar("archivo.abrir_carpeta", "&Abrir carpeta de trabajo…", "folder-open", StandardKey.Open, "Archivo", al_disparar=pedir("carpeta"),
-                       descripcion="La carpeta sobre la que trabajan todas las herramientas")
-    acciones.registrar("archivo.subir", "Carpeta &superior", "go-up", "Alt+Up", "Archivo", al_disparar=espacio.subir)
-    acciones.registrar("archivo.inicio", "Carpeta de &inicio", "go-home", "Alt+Home", "Archivo", al_disparar=espacio.inicio)
-    acciones.registrar("archivo.favorita", "Carpeta &favorita", "folder-favorites", "Ctrl+D", "Archivo", marcable=True, al_disparar=espacio.alternarFavorita,
-                       descripcion="Añade o quita la carpeta de trabajo de las favoritas (panel de navegación)")
-    acciones.registrar("archivo.dolphin", "Abrir en &Dolphin", "system-file-manager", None, "Archivo", al_disparar=lambda *_: espacio.abrirDolphin(objetivo()),
-                       descripcion="Abre la carpeta (o la del elemento seleccionado) en el gestor de archivos")
-    acciones.registrar("archivo.terminal", "Abrir &terminal aquí", "utilities-terminal", "Shift+F4", "Archivo", al_disparar=lambda *_: espacio.abrirTerminal(objetivo()))
-    acciones.registrar("archivo.copiar", "&Copiar ruta", "edit-copy", "Ctrl+Shift+C", "Archivo", al_disparar=lambda *_: espacio.copiarRuta(objetivo()))
-    # --- Editar
-    acciones.registrar("editar.filtrar", "&Filtrar", "edit-find", StandardKey.Find, "Editar", al_disparar=pedir("filtrar"),
-                       descripcion="Filtra la tabla o el árbol de la herramienta activa")
-    acciones.registrar("editar.todo", "Seleccionar &todo", "edit-select-all", StandardKey.SelectAll, "Editar", al_disparar=pedir("seleccionar_todo"))
-    acciones.registrar("editar.importar", "&Importar lista de carpetas…", "document-import", "Ctrl+I", "Editar", al_disparar=pedir("importar"),
-                       descripcion="TXT (una por línea), CSV (primera columna) o Markdown (elementos de lista)")
-    # --- Ver › Herramienta
-    for i, (nombre, texto, icono, *_r) in enumerate(HERRAMIENTAS, start=1):
-        acciones.registrar(f"ver.herr.{nombre}", f"&{i} {texto}", icono, f"Ctrl+{i}", "Ver › Herramienta", marcable=True,
-                           al_disparar=lambda *_, n=nombre: espacio.fijarHerramienta(n))
-    acciones.registrar("ver.ocultos", "Mostrar archivos &ocultos", "view-hidden", "Alt+.", "Ver", marcable=True,
-                       al_disparar=lambda marcada: explorador.fijarOcultos(bool(marcada)))
-    acciones.registrar("ver.expandir", "&Expandir todo", "expand-all", "Ctrl+Shift+Plus", "Ver", al_disparar=pedir("expandir"))
-    acciones.registrar("ver.contraer", "&Contraer todo", "collapse-all", "Ctrl+Shift+Minus", "Ver", al_disparar=pedir("contraer"))
-    # --- Herramienta (lo que hace la herramienta activa)
-    acciones.registrar("herr.ejecutar", "&Ejecutar", "system-run", StandardKey.Refresh, "Herramienta", al_disparar=lambda *_: ejecutar())
-    acciones.registrar("herr.aplicar", "&Aplicar", "dialog-ok-apply", "Ctrl+Return", "Herramienta", habilitada=False, al_disparar=pedir("aplicar"),
-                       descripcion="Escribe lo planificado, tras confirmar con el recuento")
-    acciones.registrar("herr.cancelar", "&Cancelar la operación", "process-stop", None, "Herramienta", habilitada=False, al_disparar=tareas.cancelar)
-    acciones.registrar("herr.deshacer", "&Deshacer la última creación de carpetas", "edit-undo", StandardKey.Undo, "Herramienta", habilitada=False,
-                       al_disparar=carpetas.deshacer, descripcion="Elimina las carpetas que creó la última vez, solo si siguen vacías")
-    acciones.registrar("herr.exportar", "E&xportar…", "document-export", "Ctrl+E", "Herramienta", al_disparar=pedir("exportar"),
-                       descripcion="El resultado de la herramienta activa a un archivo (los formatos dependen de ella)")
-    acciones.registrar("herr.reporte", "Generar &reporte de auditoría", "text-markdown", None, "Herramienta", al_disparar=hardlinks.generarReporte,
-                       descripcion="El reporte Markdown de la última detección de hardlinks, guardado en la carpeta de reportes")
-    acciones.registrar("herr.proyectos", "Actualizar estructuras de &proyectos…", "view-list-tree", None, "Herramienta", al_disparar=pedir("proyectos"),
-                       descripcion="Ejecuta script_proyect_tree sobre los grupos de proyectos del espacio de trabajo")
-    # --- Explorar y Reportes (contextuales)
-    acciones.registrar("explorar.abrir", "A&brir", "document-open", None, "Explorar", al_disparar=lambda *_: espacio.abrir(objetivo()))
-    acciones.registrar("explorar.usar", "&Usar como carpeta de trabajo", "folder-open", None, "Explorar", al_disparar=explorador.usarComoCarpeta)
-    acciones.registrar("explorar.propiedades", "&Propiedades", "document-properties", "Alt+Return", "Explorar", al_disparar=pedir("propiedades"))
-    acciones.registrar("explorar.favorita", "Añadir a fa&voritas", "folder-favorites", None, "Explorar",
-                       al_disparar=lambda *_: espacio.alternarFavoritaDe(objetivo()) if explorador.seleccionEsCarpeta else None)
-    acciones.registrar("reporte.abrir", "&Abrir reporte", "document-open", None, "Reportes", al_disparar=pedir("reporte_abrir"))
-    acciones.registrar("reporte.carpeta", "Abrir su &carpeta", "folder-open", None, "Reportes", al_disparar=pedir("reporte_carpeta"))
-    acciones.registrar("reporte.quitar", "&Quitar de la lista", "list-remove", StandardKey.Delete, "Reportes", al_disparar=pedir("reporte_quitar"),
-                       descripcion="Solo del historial; el archivo no se borra")
+    acciones.registrar("archivo.abrir_carpeta", "&Elegir la carpeta de análisis…", "folder-open", StandardKey.Open, "Archivo",
+                       al_disparar=pedir("carpeta"), descripcion="La carpeta que se analiza y sobre la que se opera")
+    acciones.registrar("archivo.subir", "Carpeta &superior", "go-up", "Alt+Up", "Archivo",
+                       al_disparar=lambda *_: laboratorio.subir() if laboratorio.hayAnalisis and not laboratorio.nodoActual.get("esRaiz", True) else espacio.subir(),
+                       descripcion="En el mapa, sube un nivel; si ya está arriba, cambia a la carpeta superior")
+    acciones.registrar("archivo.inicio", "Carpeta &personal", "go-home", "Alt+Home", "Archivo", al_disparar=espacio.inicio)
+    acciones.registrar("archivo.favorita", "Carpeta &favorita", "folder-favorites", "Ctrl+D", "Archivo", marcable=True,
+                       al_disparar=lambda *_: espacio.alternarFavorita())
+    acciones.registrar("archivo.dolphin", "Mostrar en &Dolphin", "system-file-manager", None, "Archivo", operacion="lectura",
+                       al_disparar=lambda *_: espacio.abrirDolphin(laboratorio.actual or espacio.carpeta),
+                       descripcion="Abre Dolphin con la carpeta del mapa señalada")
+    acciones.registrar("archivo.terminal", "Abrir &terminal aquí", "utilities-terminal", "Shift+F4", "Archivo",
+                       al_disparar=lambda *_: espacio.abrirTerminal(laboratorio.actual or espacio.carpeta))
+    acciones.registrar("archivo.copiar", "&Copiar la ruta", "edit-copy", "Ctrl+Shift+C", "Archivo",
+                       al_disparar=lambda *_: espacio.copiarRuta(laboratorio.actual or espacio.carpeta))
+    # --- Laboratorio
+    acciones.registrar("lab.analizar", "&Analizar", "view-refresh", "F5", "Laboratorio", al_disparar=laboratorio.analizar, operacion="lectura",
+                       descripcion="Recorre la carpeta: tamaños, tipos, enlaces (cada inodo una vez, como du)")
+    acciones.registrar("lab.duplicados", "Buscar &duplicados", "edit-copy", "Ctrl+Shift+D", "Laboratorio", operacion="lectura",
+                       al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "duplicados"}), laboratorio.buscarDuplicados(4)),
+                       descripcion="Archivos de contenido idéntico (tamaño, 64 KiB, SHA-256), desde 4 KiB")
+    acciones.registrar("lab.hardlinks", "Detectar &hardlinks", "link", "Ctrl+Shift+H", "Laboratorio", operacion="lectura",
+                       al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "enlaces"}), hardlinks.detectar()))
+    acciones.registrar("lab.informe", "Informe de &auditoría", "text-markdown", "Ctrl+Shift+R", "Laboratorio", operacion="escritura",
+                       al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "informes"}), laboratorio.generarInforme()),
+                       descripcion="Tamaños, tipos, duplicados y enlaces de la carpeta, en Markdown, en la carpeta de reportes")
+    acciones.registrar("lab.ocultos", "Incluir archivos &ocultos", "view-hidden", "Alt+.", "Laboratorio", marcable=True, marcada=True,
+                       al_disparar=lambda marcada: laboratorio.fijarOcultos(bool(marcada)))
+    # --- Operación (las escrituras en seis pasos)
+    acciones.registrar("op.ejecutar", "&Ejecutar la operación planificada…", "system-run", "Ctrl+Return", "Operación", habilitada=False,
+                       al_disparar=pedir("ejecutar"), operacion="escritura",
+                       descripcion="El paso 4: escribe lo planificado tras confirmar; luego verifica y deja el informe")
+    acciones.registrar("op.deshacer", "&Deshacer la creación de carpetas", "edit-undo", StandardKey.Undo, "Operación", habilitada=False,
+                       al_disparar=operacion.deshacer, operacion="eliminacion",
+                       consecuencias=lambda: (f"Se borran las {len(operacion._deshacer)} carpeta(s) que creó la última operación, solo las "
+                                              "que sigan vacías; las que ya tienen algo se dejan."),
+                       descripcion="Borra las carpetas creadas por la última operación, solo si siguen vacías")
+    acciones.registrar("op.descartar", "Descartar el &plan", "edit-clear", None, "Operación", al_disparar=operacion.descartar)
+    # --- Ver
+    for i, (nombre, texto, icono) in enumerate((("mapa", "&Mapa", "office-chart-pie"), ("extensiones", "&Extensiones", "office-chart-bar"),
+                                                ("duplicados", "&Duplicados", "edit-copy"), ("enlaces", "E&nlaces", "link"),
+                                                ("comparar", "&Comparar", "document-compare"), ("operaciones", "&Operaciones", "system-run"),
+                                                ("informes", "&Informes", "text-markdown")), start=1):
+        acciones.registrar(f"ver.instr.{nombre}", texto, icono, f"Ctrl+{i}", "Ver › Instrumento", marcable=True,
+                           al_disparar=lambda *_, n=nombre: interfaz.pedir.emit("instrumento", {"nombre": n}))
+    acciones.registrar("ver.salida", "&Salida", "utilities-terminal", "F4", "Ver", marcable=True, al_disparar=lambda *_: interfaz.pedir.emit("salida", {}),
+                       descripcion="La salida de cada operación y el registro")
+    # --- Herramientas
+    acciones.registrar("herr.proyectos", "Estructura de la carpeta (&árbol)", "view-list-tree", None, "Herramientas", operacion="lectura",
+                       al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "informes"}), arbol.ejecutar()))
     # --- Ayuda
     acciones.registrar("ayuda.manual", "&Manual de Filesystem Studio", "help-contents", StandardKey.HelpContents, "Ayuda",
-                       al_disparar=lambda *_: subprocess.Popen(["xdg-open", str(REPO / "studio" / "README.md")]))
+                       al_disparar=lambda *_: app.escritorio.abrirConAplicacion(str(REPO / "studio" / "README.md")))
 
     acciones.definir_menus([
-        ("&Archivo", ["archivo.abrir_carpeta", "archivo.subir", "archivo.inicio", "archivo.favorita", "|", "archivo.dolphin", "archivo.terminal",
-                      "archivo.copiar", "|", "app.salir"]),
-        ("&Editar", ["editar.filtrar", "editar.todo", "|", "editar.importar"]),
-        ("&Ver", ["ventana.navegacion", "ventana.detalles", "ventana.inferior", "|",
-                  ("&Herramienta", [f"ver.herr.{n}" for n, *_r in HERRAMIENTAS]), "|",
-                  "ver.ocultos", "ver.expandir", "ver.contraer", "|", "ventana.pantalla_completa"]),
-        ("&Herramienta", ["herr.ejecutar", "herr.aplicar", "herr.cancelar", "|", "herr.deshacer", "|", "herr.exportar", "herr.reporte", "|",
-                          "explorar.abrir", "explorar.usar", "explorar.propiedades", "|", "reporte.abrir", "reporte.carpeta", "reporte.quitar", "|",
-                          "herr.proyectos", "ventana.paleta"]),
+        ("&Archivo", ["archivo.abrir_carpeta", "archivo.subir", "archivo.inicio", "archivo.favorita", "|", "archivo.dolphin",
+                      "archivo.terminal", "archivo.copiar", "|", "app.salir"]),
+        ("&Laboratorio", ["lab.analizar", "lab.duplicados", "lab.hardlinks", "|", "lab.informe", "|", "lab.ocultos"]),
+        ("&Operación", ["op.ejecutar", "op.deshacer", "op.descartar"]),
+        ("&Ver", [f"ver.instr.{n}" for n in ("mapa", "extensiones", "duplicados", "enlaces", "comparar", "operaciones", "informes")]
+                 + ["|", "ver.salida", "ventana.pantalla_completa"]),
+        ("&Herramientas", ["ventana.paleta", "herr.proyectos"]),
         ("A&justes", ["app.ajustes"]),
         ("Ay&uda", ["ayuda.manual", "app.acerca"]),
     ])
-    acciones.definir_barra(["herr.ejecutar", "herr.aplicar", "|", "herr.exportar"])
     acciones.anadir_fuente(espacio.entradas_paleta)
 
-    # ------------------------------------------------- Ejecutar y Aplicar según la herramienta activa
-    EJECUTAR = {"explorar": explorador.recargar, "arbol": arbol.ejecutar, "extensiones": extensiones.ejecutar, "carpetas": carpetas.ejecutar,
-                "detectar": hardlinks.detectar, "crear": hardlinks.planificar, "reportes": reportes.recargar}
-
-    def ejecutar():
-        EJECUTAR[espacio.herramienta]()
-
-    def herramienta_cambiada():
-        h = espacio.herramienta
-        _n, _t, _i, (texto_e, icono_e), aplicar = next(x for x in HERRAMIENTAS if x[0] == h)
-        a = acciones.accion("herr.ejecutar")
-        a.texto, a.icono = texto_e, icono_e
-        b = acciones.accion("herr.aplicar")
-        b.texto, b.icono = (aplicar or ("&Aplicar", "dialog-ok-apply"))
-        b.visible = aplicar is not None
-        for nombre in acciones.nombres():
-            if nombre.startswith("ver.herr."):
-                acciones.marcar(nombre, nombre == f"ver.herr.{h}")
-        acciones.habilitar("editar.importar", h == "carpetas")
-        acciones.habilitar("herr.reporte", h == "detectar" and hardlinks.hayDeteccion)
-        acciones.habilitar("herr.proyectos", h == "arbol")
-        acciones.habilitar("ver.ocultos", h == "explorar")
-        for nombre in ("ver.expandir", "ver.contraer"):
-            acciones.habilitar(nombre, h in ("explorar", "detectar", "crear"))
-        for nombre in ("explorar.abrir", "explorar.usar", "explorar.propiedades", "explorar.favorita"):
-            acciones.habilitar(nombre, h == "explorar" and bool(explorador.rutaSeleccionada))
-        acciones.habilitar("explorar.usar", h == "explorar" and explorador.seleccionEsCarpeta)
-        acciones.habilitar("explorar.favorita", h == "explorar" and explorador.seleccionEsCarpeta)
-        for nombre in ("reporte.abrir", "reporte.carpeta", "reporte.quitar"):
-            acciones.habilitar(nombre, h == "reportes")
-        acciones.habilitar("herr.exportar", h in ("arbol", "extensiones", "detectar", "reportes"))
-        aplicar_cambiado()
-
-    def aplicar_cambiado():
-        h = espacio.herramienta
-        puede = {"arbol": True, "carpetas": carpetas.puedeAplicar, "crear": hardlinks.puedeAplicar}.get(h, False)
-        acciones.habilitar("herr.aplicar", bool(puede) and not tareas.activa)
-        acciones.habilitar("herr.deshacer", carpetas.hayDeshacer)
-        acciones.habilitar("herr.cancelar", tareas.activa)
-        acciones.habilitar("herr.ejecutar", not tareas.activa)
-        acciones.habilitar("herr.reporte", h == "detectar" and hardlinks.hayDeteccion and not tareas.activa)
-
-    espacio.herramientaCambiada.connect(herramienta_cambiada)
-    espacio.favoritasCambiadas.connect(lambda: acciones.marcar("archivo.favorita", espacio.esFavorita))
-    explorador.seleccionCambiada.connect(herramienta_cambiada)
-    explorador.cambiado.connect(lambda: acciones.marcar("ver.ocultos", explorador.ocultos))
-    carpetas.planCambiado.connect(aplicar_cambiado)
-    hardlinks.planCambiado.connect(aplicar_cambiado)
-    hardlinks.deteccionCambiada.connect(aplicar_cambiado)
-    tareas.cambiada.connect(aplicar_cambiado)
-    herramienta_cambiada()
-    acciones.marcar("archivo.favorita", espacio.esFavorita)
+    def estado():
+        acciones.habilitar("op.ejecutar", operacion.puedeEjecutar)
+        acciones.habilitar("op.deshacer", operacion.hayDeshacer and not tareas.activa)
+        acciones.habilitar("op.descartar", operacion.paso > 0)
+        acciones.habilitar("lab.analizar", not tareas.activa)
+        acciones.marcar("archivo.favorita", espacio.esFavorita)
+    operacion.cambiada.connect(estado)
+    tareas.cambiada.connect(estado)
+    espacio.favoritasCambiadas.connect(estado)
+    estado()
 
     piezas = dict(settings=settings, history=history, consola=consola, tareas=tareas, interfaz=interfaz, espacio=espacio,
-                  explorador=explorador, arbol=arbol, extensiones=extensiones, carpetas=carpetas, hardlinks=hardlinks,
-                  reportes=reportes, ajustes=ajustes, acciones=acciones)
+                  arbol=arbol, hardlinks=hardlinks, reportes=reportes, laboratorio=laboratorio, operacion=operacion,
+                  ajustes=ajustes, acciones=acciones)
     for nombre, objeto in piezas.items():
         app.exponer(nombre, objeto)
     app._piezas = piezas           # que vivan lo que la aplicación

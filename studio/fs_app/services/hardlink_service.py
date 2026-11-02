@@ -164,44 +164,54 @@ def plan_links(directory: str, filename: str,
     for file_hash, paths in hash_groups.items():
         if cancel_cb and cancel_cb():
             raise OperationCancelled()
-        if len(paths) < 2:
-            continue
-
-        # Agrupar por inodo: el primer inodo aporta la fuente
-        by_inode: dict[int, list[str]] = {}
-        for path in sorted(paths):
-            try:
-                inode = os.stat(path).st_ino
-            except OSError:
-                continue
-            by_inode.setdefault(inode, []).append(path)
-        if not by_inode:
-            continue
-
-        source_inode = next(iter(by_inode))
-        source = by_inode[source_inode][0]
-        group = LinkPlanGroup(
-            file_hash=file_hash,
-            source=source,
-            size=os.stat(source).st_size,
-            already_linked=by_inode[source_inode][1:],
-        )
-        for inode, inode_paths in by_inode.items():
-            if inode == source_inode:
-                continue
-            for path in inode_paths:
-                if not same_filesystem(source, path):
-                    group.candidates.append(LinkCandidate(
-                        path, False, "sistema de archivos diferente"))
-                elif not validate_write_permission(path):
-                    group.candidates.append(LinkCandidate(
-                        path, False, "sin permisos de escritura"))
-                else:
-                    group.candidates.append(LinkCandidate(path, True))
-        plan.groups.append(group)
+        grupo = _grupo_de_plan(file_hash, paths)
+        if grupo is not None:
+            plan.groups.append(grupo)
 
     if progress_cb:
         progress_cb(100, f"{len(plan.groups)} grupo(s) con contenido idéntico")
+    return plan
+
+
+def _grupo_de_plan(file_hash: str, paths: list[str]) -> "LinkPlanGroup | None":
+    """Un grupo de rutas de contenido idéntico → la fuente (el primer inodo), sus otros nombres (ya enlazados) y los
+    candidatos validados (mismo sistema de archivos, permiso de escritura). None si no hay nada que enlazar."""
+    if len(paths) < 2:
+        return None
+    by_inode: dict[int, list[str]] = {}
+    for path in sorted(paths):
+        try:
+            inode = os.stat(path).st_ino
+        except OSError:
+            continue
+        by_inode.setdefault(inode, []).append(path)
+    if not by_inode:
+        return None
+    source_inode = next(iter(by_inode))
+    source = by_inode[source_inode][0]
+    group = LinkPlanGroup(file_hash=file_hash, source=source, size=os.stat(source).st_size,
+                          already_linked=by_inode[source_inode][1:])
+    for inode, inode_paths in by_inode.items():
+        if inode == source_inode:
+            continue
+        for path in inode_paths:
+            if not same_filesystem(source, path):
+                group.candidates.append(LinkCandidate(path, False, "sistema de archivos diferente"))
+            elif not validate_write_permission(path):
+                group.candidates.append(LinkCandidate(path, False, "sin permisos de escritura"))
+            else:
+                group.candidates.append(LinkCandidate(path, True))
+    return group
+
+
+def plan_from_groups(directory: str, groups: list[tuple[str, list[str]]], label: str = "duplicados") -> LinkPlan:
+    """2026-11-02: el plan para unir con hardlinks grupos de duplicados por contenido (`services/duplicados.py`), con las
+    mismas validaciones y el mismo `_atomic_link` del creador que `plan_links`."""
+    plan = LinkPlan(filename=label, directory=directory)
+    for file_hash, paths in groups:
+        grupo = _grupo_de_plan(file_hash, paths)
+        if grupo is not None:
+            plan.groups.append(grupo)
     return plan
 
 

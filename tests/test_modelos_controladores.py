@@ -1,7 +1,7 @@
-"""test_modelos_controladores.py — los modelos y los controladores de Filesystem Studio sobre carpetas temporales:
-la carpeta de trabajo y las favoritas, el explorador perezoso, el árbol de texto, el escaneo de extensiones y su
-exportación, el plan y la creación de carpetas con deshacer, la detección y la creación de hardlinks (simulada y
-real) con su reporte, y los reportes. Nada toca el disco del autor (QSettings en XDG temporal)."""
+"""test_modelos_controladores.py — los controladores de Filesystem Studio sobre carpetas temporales: la carpeta de
+análisis y las favoritas, el árbol de texto, la detección y la creación de hardlinks (simulada y real) con su reporte,
+los reportes y los ajustes. El laboratorio y las operaciones en seis pasos (reingeniería 2026-11-02) están en
+`test_laboratorio.py`. Nada toca el disco del autor (QSettings en XDG temporal)."""
 
 from __future__ import annotations
 
@@ -40,10 +40,7 @@ def piezas(app, entorno_temporal):
     from gui_comun.tareas import Tareas
     from fs_app.controladores.ajustes import Ajustes
     from fs_app.controladores.arbol import Arbol
-    from fs_app.controladores.carpetas import Carpetas
     from fs_app.controladores.espacio import Espacio
-    from fs_app.controladores.explorador import Explorador
-    from fs_app.controladores.extensiones import Extensiones
     from fs_app.controladores.hardlinks import Hardlinks
     from fs_app.controladores.reportes import Reportes
     from fs_app.services.settings_service import SettingsService
@@ -59,8 +56,7 @@ def piezas(app, entorno_temporal):
     history.clear_undo_journal()
     espacio = Espacio(settings, history, consola)
     p = dict(settings=settings, consola=consola, tareas=tareas, history=history, espacio=espacio, raiz=raiz,
-             explorador=Explorador(espacio), arbol=Arbol(espacio, settings, consola, tareas),
-             extensiones=Extensiones(espacio, settings, consola, tareas), carpetas=Carpetas(espacio, settings, consola, tareas),
+             arbol=Arbol(espacio, settings, consola, tareas),
              hardlinks=Hardlinks(espacio, settings, consola, tareas), reportes=Reportes(espacio, settings, consola),
              ajustes=Ajustes(settings, espacio))
     yield p
@@ -81,40 +77,9 @@ def test_espacio_carpeta_y_favoritas(app, piezas):
     assert e.esFavorita and e.favoritas[0]["ruta"] == str(raiz) and e.favoritas[0]["nombre"] == "fav:" + str(raiz)
     e.alternarFavorita()
     assert not e.esFavorita
-    assert [h["nombre"] for h in e.herramientas] == ["explorar", "arbol", "extensiones", "carpetas", "detectar", "crear", "reportes"]
-    e.fijarHerramienta("crear")
-    assert e.herramienta == "crear" and e.indiceHerramienta == 5 and e.textoHerramienta == "Crear hardlinks"
-    e.fijarHerramientaPorIndice(0)
-    assert e.herramienta == "explorar"
-    nombres = [x["nombre"] for x in e.entradas_paleta("")]
-    assert "ir.detectar" in nombres
-
-
-@requiere_binding
-def test_explorador_perezoso(app, piezas):
-    from gui_comun.qt import Qt
-    ex, raiz = piezas["explorador"], piezas["raiz"]
-    m = ex.modelo
-    nombres = [n["valores"][0] for n in m.todas()]
-    assert nombres == ["docs", "src", "README"]                      # carpetas primero; sin ocultos
-    ex.fijarOcultos(True)
-    assert ".oculta" in [n["valores"][0] for n in ex.modelo.todas()] and ".bashrc" in [n["valores"][0] for n in ex.modelo.todas()]
-    ex.fijarOcultos(False)
-    docs = m.index(0, 0)
-    assert m.hasChildren(docs) and m.rowCount(docs) == 4                 # a.md, b.md, _metadata.yml, enlazado.txt
-    assert m.data(m.index(0, 0, docs), Qt.ItemDataRole.DisplayRole) == "_metadata.yml"      # por nombre
-    assert "Markdown" in m.data(m.index(1, 2, docs), Qt.ItemDataRole.DisplayRole)             # el tipo, por extensión
-    ex.seleccionar(m.index(1, 0, docs))
-    assert ex.rutaSeleccionada == str(raiz / "docs" / "a.md") and not ex.seleccionEsCarpeta
-    etiquetas = [p["etiqueta"] for p in ex.propiedades]
-    assert etiquetas[:3] == ["Nombre", "Ruta", "Tipo"] and "Inodo" in etiquetas and "Enlaces duros" in etiquetas
-    assert piezas["espacio"].contexto == "docs/a.md"
-    ex.seleccionar(docs)
-    assert ex.seleccionEsCarpeta
-    ex.usarComoCarpeta()
-    assert piezas["espacio"].carpeta == str(raiz / "docs")
-    assert [n["valores"][0] for n in ex.modelo.todas()] == ["_metadata.yml", "a.md", "b.md", "enlazado.txt"]
-    ex.activar(ex.modelo.index(-1, -1))                                   # un índice inválido no hace nada
+    e.alternarFavorita()
+    assert [x["texto"] for x in e.entradas_paleta("")] == ["Carpeta favorita: trabajo"]      # los instrumentos son acciones
+    assert e.carpetaCorta == str(raiz) or e.carpetaCorta.startswith("~")
 
 
 @requiere_binding
@@ -137,64 +102,6 @@ def test_arbol_vista_previa_y_guardar(app, piezas):
     assert destino.is_file()
     assert a.rutaSugerida().endswith("estructura.md") and a.filtrosExportar == ["Markdown (*.md)"]
     assert a.targets[0] == "all" and a.simularBackend
-
-
-@requiere_binding
-def test_extensiones_escaneo_y_exportacion(app, piezas):
-    from gui_comun.qt import Qt
-    e, raiz = piezas["extensiones"], piezas["raiz"]
-    e.excluirCarpetas = ".oculta"
-    e.ejecutar()
-    _esperar(app, piezas["tareas"])
-    assert e.hayDatos and "Archivos: 11" in e.resumen and "Extensiones distintas: 5" in e.resumen
-    m = e.modelo
-    primera = m.data(m.index(0, 0), Qt.ItemDataRole.DisplayRole)
-    assert primera == ".yml"                                              # 3 de 11
-    m.ordenar(0, False)
-    assert m.data(m.index(0, 0), Qt.ItemDataRole.DisplayRole) == ".md"          # por la extensión cruda: md, py, sin_extension, txt, yml
-    m.filtrar("md")
-    assert m.filas == 1
-    e.fijarFila(0)
-    assert e.seleccion["extension"] == ".md" and e.seleccion["cantidad"] == "2"
-    m.filtrar("")
-    assert e.distribucion.filas == 5
-    rutas = {}
-    for fmt in ("csv", "md"):
-        rutas[fmt] = e.rutaSugerida(fmt)
-        assert rutas[fmt].endswith("." + fmt) and "extensiones-trabajo-" in rutas[fmt]
-        assert e.exportar(rutas[fmt], fmt) == "" and os.path.isfile(rutas[fmt])
-    assert open(rutas["csv"], encoding="utf-8").readline().startswith("Extensión,Cantidad")
-    assert "| .yml |" in open(rutas["md"], encoding="utf-8").read()
-    assert sum(1 for r in piezas["history"].reports() if r["module"] == "Extensiones") == 2
-    assert e.exportar("", "csv").startswith("No hay")                      # sin ruta: error, no excepción
-
-
-@requiere_binding
-def test_carpetas_plan_creacion_y_deshacer(app, piezas):
-    c, raiz = piezas["carpetas"], piezas["raiz"]
-    c.lista = "docs\nnueva/sub\notra\n# comentario\n../fuera\n"
-    c.ejecutar()
-    assert c.seCrearan == 2 and c.puedeAplicar and "rechazadas: 1" in c.resumen
-    estados = [f["estado"] for f in c.plan.todas()]
-    assert estados == ["ya existe", "se creará", "se creará", "rechazada"]
-    c.simulacion = True
-    c.aplicar()
-    _esperar(app, piezas["tareas"])
-    assert c.resumen.startswith("[SIMULACIÓN]") and not (raiz / "nueva").exists() and not c.hayDeshacer
-    c.simulacion = False
-    c.ejecutar()
-    c.aplicar()
-    _esperar(app, piezas["tareas"])
-    assert (raiz / "nueva" / "sub").is_dir() and (raiz / "otra").is_dir() and c.hayDeshacer
-    assert [f["estado"] for f in c.plan.todas()] == ["ya existía", "creada", "creada", "rechazada"]
-    (raiz / "otra" / "lleno.txt").write_text("x", encoding="utf-8")
-    c.deshacer()
-    _esperar(app, piezas["tareas"])
-    assert not (raiz / "nueva").exists() and (raiz / "otra").is_dir() and not c.hayDeshacer
-    lista = raiz.parent / "lista.csv"
-    lista.write_text("uno,x\n# no\ndos,y\n", encoding="utf-8")
-    assert c.importar(str(lista)) == "" and c.lista == "uno\ndos" and c.seCrearan == 2
-    assert c.importar(str(raiz.parent / "no-existe.txt")).startswith("No se pudo importar")
 
 
 @requiere_binding

@@ -1,6 +1,7 @@
-"""fs_app/controladores/espacio.py — la carpeta de trabajo y lo transversal: la herramienta activa, las favoritas,
-el historial (Actividad), el resumen de la barra de estado y las acciones sobre una ruta (Dolphin, terminal,
-portapapeles). Lo que antes repetían siete páginas (cada una con su campo de carpeta) y el tablero «Inicio».
+"""fs_app/controladores/espacio.py — la carpeta de análisis y lo transversal: las favoritas, el historial (Actividad),
+el resumen y las acciones sobre una ruta (abrir con su aplicación y mostrar en Dolphin con el `Escritorio` de
+gui-comun 3.0, terminal, portapapeles). Reingeniería 2026-11-02: ya no hay «herramienta activa»; los instrumentos
+son de la ventana.
 """
 
 from __future__ import annotations
@@ -9,27 +10,14 @@ import os
 import shutil
 import subprocess
 
+from gui_comun.escritorio import Escritorio
 from gui_comun.modelos import ModeloLista
 from gui_comun.qt import QGuiApplication, QObject, Property, Signal, Slot
 
 from fs_app.services import info_service
 
-# nombre, texto, icono, qué hace Ejecutar (F5), qué hace Aplicar (Ctrl+Intro; vacío: no aplica)
-HERRAMIENTAS = (
-    ("explorar", "Explorar", "folder-open", ("&Releer la carpeta", "view-refresh"), None),
-    ("arbol", "Árbol", "view-list-tree", ("&Vista previa del árbol", "view-list-tree"), ("&Guardar estructura en la carpeta", "document-save")),
-    ("extensiones", "Extensiones", "office-chart-bar", ("&Escanear extensiones", "system-search"), None),
-    ("carpetas", "Carpetas en lote", "folder-new", ("&Planificar las carpetas", "view-list-details"), ("&Crear las carpetas", "folder-new")),
-    ("detectar", "Detectar hardlinks", "link", ("&Detectar hardlinks", "system-search"), None),
-    ("crear", "Crear hardlinks", "insert-link", ("&Buscar duplicados por contenido", "system-search"), ("Crear los &hard links", "insert-link")),
-    ("reportes", "Reportes", "view-list-details", ("&Releer los reportes", "view-refresh"), None),
-)
-NOMBRES = tuple(h[0] for h in HERRAMIENTAS)
-
-
 class Espacio(QObject):
     carpetaCambiada = Signal()
-    herramientaCambiada = Signal()
     favoritasCambiadas = Signal()
     resumenCambiado = Signal()
     contextoCambiado = Signal()
@@ -39,10 +27,10 @@ class Espacio(QObject):
         super().__init__(parent)
         self.settings, self.history, self.consola = settings, history, consola
         self._carpeta = ""
-        self._herramienta = NOMBRES[0]
         self._contexto = ""
         self._resumen = ""
         self._actividad = ModeloLista(("cuando", "modulo", "descripcion", "ruta"), parent=self)
+        self.escritorio = Escritorio(parent=self)     # 3.0: abrir con su aplicación, mostrar en Dolphin (errores: los de la app)
         self.recargarActividad()
         inicial = settings.last_directory()
         self.fijarCarpeta(inicial if os.path.isdir(inicial) else os.path.expanduser("~"))
@@ -51,6 +39,12 @@ class Espacio(QObject):
     @Property(str, notify=carpetaCambiada)
     def carpeta(self) -> str:
         return self._carpeta
+
+    @Property(str, notify=carpetaCambiada)
+    def carpetaCorta(self) -> str:
+        """La carpeta con `~` en vez de la carpeta personal (lo que se muestra)."""
+        casa = os.path.expanduser("~")
+        return "~" + self._carpeta[len(casa):] if self._carpeta.startswith(casa + os.sep) else self._carpeta
 
     @Property(str, notify=carpetaCambiada)
     def nombreCarpeta(self) -> str:
@@ -103,39 +97,6 @@ class Espacio(QObject):
             self._contexto = texto
             self.contextoCambiado.emit()
 
-    # -------------------------------------------------------- herramienta
-    @Property("QVariantList", constant=True)
-    def herramientas(self) -> list:
-        return [{"nombre": n, "texto": t, "icono": i} for n, t, i, _e, _a in HERRAMIENTAS]
-
-    @Property(str, notify=herramientaCambiada)
-    def herramienta(self) -> str:
-        return self._herramienta
-
-    @Property(int, notify=herramientaCambiada)
-    def indiceHerramienta(self) -> int:
-        return NOMBRES.index(self._herramienta)
-
-    @Property(str, notify=herramientaCambiada)
-    def textoHerramienta(self) -> str:
-        return next(t for n, t, *_r in HERRAMIENTAS if n == self._herramienta)
-
-    @Property(str, notify=herramientaCambiada)
-    def iconoHerramienta(self) -> str:
-        return next(i for n, _t, i, *_r in HERRAMIENTAS if n == self._herramienta)
-
-    @Slot(str)
-    def fijarHerramienta(self, nombre: str) -> None:
-        if nombre in NOMBRES and nombre != self._herramienta:
-            self._herramienta = nombre
-            self.fijarContexto("")
-            self.herramientaCambiada.emit()
-
-    @Slot(int)
-    def fijarHerramientaPorIndice(self, i: int) -> None:
-        if 0 <= i < len(NOMBRES):
-            self.fijarHerramienta(NOMBRES[i])
-
     # ---------------------------------------------------------- favoritas
     @Property("QVariantList", notify=favoritasCambiadas)
     def favoritas(self) -> list:
@@ -181,18 +142,15 @@ class Espacio(QObject):
 
     @Slot(str)
     def abrir(self, ruta: str) -> None:
-        """Abre un archivo o carpeta con la aplicación del sistema (xdg-open)."""
+        """Abre un archivo o carpeta con la aplicación que el escritorio le asocia (gui-comun 3.0, `Escritorio`)."""
         ruta = self._ruta(ruta)
-        if os.path.exists(ruta):
-            subprocess.Popen(["xdg-open", ruta])
-            self.consola.registrar("info", f"Abierto con el sistema: {ruta}")
+        if self.escritorio.abrirConAplicacion(ruta):
+            self.consola.registrar("info", f"Abierto con su aplicación: {ruta}")
 
     @Slot(str)
     def abrirDolphin(self, ruta: str) -> None:
-        ruta = self._ruta(ruta)
-        carpeta = ruta if os.path.isdir(ruta) else os.path.dirname(ruta)
-        if os.path.isdir(carpeta):
-            subprocess.Popen(["xdg-open", carpeta])
+        """Muestra la ruta en Dolphin, señalada (`dolphin --select`); sin Dolphin, abre su carpeta."""
+        self.escritorio.mostrarEnDolphin(self._ruta(ruta))
 
     @Slot(str)
     def abrirTerminal(self, ruta: str) -> None:
@@ -215,9 +173,8 @@ class Espacio(QObject):
 
     # --------------------------------------------------------------- paleta
     def entradas_paleta(self, texto: str) -> list[dict]:
-        """«Ir a <herramienta>» y «Carpeta favorita: <nombre>» para la paleta de órdenes."""
-        salida = [{"nombre": f"ir.{n}", "texto": f"Ir a {t}", "grupo": "Herramientas", "icono": i,
-                   "ejecutar": lambda n=n: self.fijarHerramienta(n)} for n, t, i, *_r in HERRAMIENTAS]
+        """«Carpeta favorita: <nombre>» para la paleta de órdenes (los instrumentos ya están como acciones)."""
+        salida = []
         for r in self.settings.favorite_paths():
             salida.append({"nombre": f"fav.{r}", "texto": f"Carpeta favorita: {os.path.basename(r.rstrip('/')) or r}",
                            "grupo": "Favoritas", "icono": "folder-favorites", "ejecutar": lambda r=r: self.fijarCarpeta(r)})

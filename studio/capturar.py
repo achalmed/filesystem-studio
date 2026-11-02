@@ -1,11 +1,12 @@
 #!/usr/bin/python3
-"""studio/capturar.py — una captura de Filesystem Studio con datos reales para la documentación, sin tocar el
-escritorio ni las preferencias del autor: configuración y caché en una carpeta temporal, el esquema de color que se
-pida, la carpeta de trabajo y la herramienta que se indiquen.
+"""studio/capturar.py — una captura de Filesystem Studio para la documentación, sin tocar el escritorio ni las
+preferencias del autor: configuración y caché en una carpeta temporal, el esquema de color que se pida (con el tema de
+Kvantum a juego), la carpeta y el instrumento que se indiquen. Con `--muestra`, sobre la carpeta inventada de
+`muestra.py` y con `HOME` temporal: ninguna ruta de la máquina en pantalla.
 
-    /usr/bin/python3 studio/capturar.py docs/figuras/filesystem-studio-oscuro.png --carpeta ~/Documents/web --herramienta detectar
-    /usr/bin/python3 studio/capturar.py docs/figuras/filesystem-studio-claro.png --esquema ~/Documents/lliphi/generado/esquema/LliphiClaro.colors
-    /usr/bin/python3 studio/capturar.py salida.png --herramienta extensiones --paleta "hard"
+    /usr/bin/python3 studio/capturar.py docs/figuras/filesystem-studio-mapa-oscuro.png --muestra --instrumento mapa \
+        --esquema ~/.local/share/color-schemes/LliphiOscuro.colors
+    /usr/bin/python3 studio/capturar.py salida.png --muestra --instrumento operaciones --operacion unir
 """
 
 import argparse
@@ -21,15 +22,18 @@ sys.path.insert(0, str(AQUI))
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Captura de Filesystem Studio con datos reales")
+    parser = argparse.ArgumentParser(description="Captura de Filesystem Studio")
     parser.add_argument("salida")
     parser.add_argument("--esquema", help="archivo .colors de KDE (relanza con XDG_CONFIG_HOME temporal)")
     parser.add_argument("--carpeta", default="", help="carpeta de trabajo (por omisión, la raíz del espacio de trabajo)")
-    parser.add_argument("--herramienta", default="detectar", help="explorar · arbol · extensiones · carpetas · detectar · crear · reportes")
-    parser.add_argument("--fila", type=int, default=0, help="fila que queda seleccionada en el centro")
+    parser.add_argument("--instrumento", default="mapa", help="mapa · extensiones · duplicados · enlaces · comparar · operaciones · informes")
+    parser.add_argument("--muestra", action="store_true", help="la carpeta inventada de muestra.py, con HOME temporal")
+    parser.add_argument("--entrar", default="", help="carpeta (relativa) en la que entra el mapa")
+    parser.add_argument("--operacion", default="", choices=("", "carpetas", "hardlinks", "unir"), help="planifica esa operación")
+    parser.add_argument("--paso", type=int, default=-1, help="el paso de la operación que se muestra (0…5)")
     parser.add_argument("--paleta", default=None, help="abre la paleta de órdenes con este texto")
-    parser.add_argument("--ancho", type=int, default=1280)
-    parser.add_argument("--alto", type=int, default=800)
+    parser.add_argument("--ancho", type=int, default=1360)
+    parser.add_argument("--alto", type=int, default=860)
     args = parser.parse_args()
 
     if "FS_STUDIO_CAPTURA" not in os.environ:          # primera pasada: entorno temporal (y esquema) y relanzar
@@ -46,11 +50,19 @@ def main() -> int:
                 shutil.copy2(origen, carpeta / "config" / nombre)
         if args.esquema:
             env = entorno_con_esquema(Path(args.esquema).expanduser(), carpeta / "config")
+            tema = Path(args.esquema).stem                 # Kvantum a juego con el esquema (con QApplication pinta los controles)
+            if (carpeta / "config" / "Kvantum" / tema).is_dir():
+                (carpeta / "config" / "Kvantum" / "kvantum.kvconfig").write_text(f"[General]\ntheme={tema}\n", encoding="utf-8")
         else:
             env = dict(os.environ, XDG_CONFIG_HOME=str(carpeta / "config"))
         env["XDG_CACHE_HOME"] = str(carpeta / "cache")
         env["FS_STUDIO_CAPTURA"] = "1"
         env.setdefault("QT_QPA_PLATFORMTHEME", "kde")     # sin pantalla, la paleta de Qt también lee el kdeglobals temporal
+        if args.muestra:                                  # reingeniería 2026-11-02: datos inventados, HOME temporal
+            import muestra
+            env["FS_STUDIO_MUESTRA"] = str(muestra.crear(carpeta / "casa"))
+            env["XDG_DATA_HOME"] = env.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")    # las fuentes del usuario
+            env["HOME"] = str(carpeta / "casa")
         orden = [sys.executable, str(AQUI / "capturar.py")] + [a for a in sys.argv[1:] if not a.startswith("--esquema") and a != args.esquema]
         return subprocess.run(orden, env=env).returncode
 
@@ -64,39 +76,64 @@ def main() -> int:
     espacio, tareas = piezas["espacio"], piezas["tareas"]
     piezas["settings"].set_reports_dir(str(Path(os.environ["XDG_CACHE_HOME"]) / "reportes"))
     from fs_app.utils.paths import DOCS_ROOT
-    espacio.fijarCarpeta(os.path.expanduser(args.carpeta) if args.carpeta else str(DOCS_ROOT))
+    carpeta = os.environ.get("FS_STUDIO_MUESTRA") or (os.path.expanduser(args.carpeta) if args.carpeta else str(DOCS_ROOT))
+    espacio.fijarCarpeta(carpeta)
     if not app.cargar(aplicacion.QML_DIR / "Main.qml"):
         return 1
     raiz = app.motor.rootObjects()[0]
     raiz.setProperty("width", args.ancho)
     raiz.setProperty("height", args.alto)
-    espacio.fijarHerramienta(args.herramienta)
-    ejecutar = {"explorar": piezas["explorador"].recargar, "arbol": piezas["arbol"].ejecutar, "extensiones": piezas["extensiones"].ejecutar,
-                "carpetas": piezas["carpetas"].ejecutar, "detectar": piezas["hardlinks"].detectar, "crear": piezas["hardlinks"].planificar,
-                "reportes": piezas["reportes"].recargar}
-    if args.herramienta == "crear" and not piezas["hardlinks"].nombre:
-        piezas["hardlinks"].nombre = "_metadata.yml"
-    if args.herramienta == "carpetas" and not piezas["carpetas"].lista:
-        piezas["carpetas"].lista = "docs\nsrc/modulo\nsrc/pruebas\n# comentario\n../fuera"
-    ejecutar[args.herramienta]()
+    raiz.setProperty("instrumento", args.instrumento)
+    lab, op, hl, interfaz = piezas["laboratorio"], piezas["operacion"], piezas["hardlinks"], piezas["interfaz"]
+    lab.analizar()
+    pasos = []                                   # lo que se hace tras el análisis, en orden
 
-    def listo():
-        if tareas.activa:
-            QTimer.singleShot(100, listo)
+    if args.instrumento in ("duplicados", "operaciones") or args.operacion == "unir":
+        pasos.append(lambda: lab.buscarDuplicados(4))
+    if args.instrumento == "enlaces":
+        pasos.append(hl.detectar)
+    if args.instrumento == "comparar":
+        pasos.append(lambda: lab.comparar(carpeta + "-v2", False))
+    if args.instrumento == "informes":
+        pasos.append(lab.generarInforme)
+    if args.operacion == "carpetas":
+        op.lista = "capitulos/anexos\nfiguras/finales\ndatos/externos\ncapitulos\n../fuera"
+        pasos.append(op.planificarCarpetas)
+    elif args.operacion == "hardlinks":
+        op.nombre = "estilo.csl"
+        pasos.append(op.planificarHardlinks)
+    elif args.operacion == "unir":
+        pasos.append(lambda: op.planificarUnion([]))
+    if args.entrar:
+        pasos.append(lambda: lab.irA(os.path.join(carpeta, args.entrar)))
+
+    def siguiente():
+        if tareas.activa or tareas.cuantas:
+            QTimer.singleShot(100, siguiente)
             return
-        raiz.setProperty("mostrarDetalles", True)
-        raiz.setProperty("mostrarInferior", True)
-        if args.fila >= 0:
-            QTimer.singleShot(300, lambda: piezas["interfaz"].pedir.emit("seleccionar_fila", {"fila": args.fila}))
+        if pasos:
+            pasos.pop(0)()
+            QTimer.singleShot(150, siguiente)
+            return
+        if args.paso >= 0:
+            QTimer.singleShot(100, lambda: _ver_paso(raiz, args.paso))
         if args.paleta is not None:
-            QTimer.singleShot(900, lambda: piezas["interfaz"].pedir.emit("paleta", {"texto": args.paleta}))
+            QTimer.singleShot(900, lambda: interfaz.pedir.emit("paleta", {"texto": args.paleta}))
         app.capturar(args.salida, espera_ms=1800)
 
-    QTimer.singleShot(400, listo)
+    QTimer.singleShot(400, siguiente)
     codigo = app.app.exec()
     app.cerrar()
     print("CAPTURA", args.salida)
     return codigo
+
+
+def _ver_paso(raiz, paso: int) -> None:
+    """El paso de la operación que se ve en la captura (la propiedad `pasoVisto` de la vista de operaciones)."""
+    from gui_comun.qt import QObject
+    for hijo in raiz.findChildren(QObject):
+        if hijo.property("pasoVisto") is not None and hijo.property("operacion") is not None:
+            hijo.setProperty("pasoVisto", paso)
 
 
 if __name__ == "__main__":

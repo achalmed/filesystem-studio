@@ -88,7 +88,7 @@ DialogoAjustes {
             FormCard.FormCard {
                 FormCard.AbstractFormDelegate { background: null; contentItem: QQC2.TextArea { id: archivos; text: dialogo.a.excluirArchivos; font: Kirigami.Theme.fixedWidthFont; Layout.fillWidth: true; implicitHeight: Kirigami.Units.gridUnit * 8; Accessible.name: "Patrones excluidos" } }
             }
-            FormCard.FormTextDelegate { text: "Son los valores iniciales de las herramientas (Árbol, Extensiones, Crear hardlinks); cada una los puede cambiar en sus Opciones." }
+            FormCard.FormTextDelegate { text: "Son los valores iniciales de la estructura (árbol) y de «Enlazar copias de un nombre»; el análisis del espacio no excluye nada: cuenta todo lo que ocupa." }
         }
     }
 }
