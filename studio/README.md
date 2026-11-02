@@ -2,7 +2,7 @@
 tipo: readme
 estado: activo
 ---
-# studio/ — Filesystem Studio, la aplicación de escritorio (QML + Kirigami sobre `gui-comun` 2.x)
+# studio/ — Filesystem Studio, la aplicación de escritorio (QML + Kirigami sobre `gui-comun` 3.x)
 
 <!-- suite:inicio -->
 **Suite `filesystem_studio`** · objetivo *sistema* · estado *activo* · python · interfaz gui
@@ -24,36 +24,42 @@ main.py --smoke
 
 ## Qué es
 
-Un espacio de trabajo al estilo de Dolphin o Kate: **una carpeta de trabajo** (la de la barra de herramientas) y
-**siete herramientas** sobre ella, que se eligen en el panel de navegación (Ctrl+1 … Ctrl+7): Explorar, Árbol,
-Extensiones, Carpetas en lote, Detectar hardlinks, Crear hardlinks y Reportes. Cada una muestra su resultado en el
-centro (un árbol, una tabla o el texto generado), sus opciones y lo seleccionado en el panel de detalles, y su salida
-en el panel inferior. Diseño en `../docs/rediseno.md` (2026-11-02), el aprobado para la familia con el piloto Git
-Studio (`~/Documents/gui-comun/docs/arquitectura-qml-kirigami.md`). Sin nombre ni logotipo dentro de la ventana; sin
-colores propios: el esquema, las fuentes y los iconos son los del escritorio.
+Un **laboratorio de sistemas de archivos** (reingeniería del 2026-11-02, `../docs/reingenieria.md`): una carpeta de
+análisis y siete instrumentos para ver cómo se reparte su espacio, qué tipos la llenan, qué está duplicado, qué está
+enlazado, en qué se diferencia de otra, y para escribir en ella con seis pasos visibles y verificados. No es un
+explorador al estilo de Dolphin (para eso está Dolphin, a un clic desde cualquier archivo). Sin nombre ni logotipo
+dentro de la ventana; sin colores propios: el esquema, las fuentes y los iconos son los del escritorio (los de las
+categorías de archivo se derivan del acento del tema).
 
-![Filesystem Studio en Lliphi Oscuro](../docs/figuras/filesystem-studio-oscuro.png)
+![El Mapa en Lliphi Oscuro](../docs/figuras/filesystem-studio-mapa-oscuro.png)
 
 | región | qué hay |
 |---|---|
-| menú | Archivo · Editar · Ver · Herramienta · Ajustes · Ayuda: todas las órdenes con sus atajos |
-| barra | Ejecutar (F5: lo que la herramienta activa lee o planifica) · Aplicar (Ctrl+Intro: lo que escribe, tras confirmar con el recuento) · Exportar… (Ctrl+E) · la carpeta de trabajo (Intro, Elegir…, Subir) · filtro (Ctrl+F) · paneles (F9 · F11 · F4) |
-| navegación (F9) | las siete herramientas y las carpetas favoritas (un clic cambia la carpeta de trabajo; Ctrl+D añade o quita la actual) |
-| centro | Explorar: árbol perezoso de la carpeta (Nombre, Tamaño, Tipo, Modificado; Alt+. muestra ocultos) · Árbol: el documento de `tree` · Extensiones: tabla ordenable y filtrable · Carpetas: el plan (se creará · ya existe · rechazada) · Detectar: conjuntos por inodo · Crear: grupos por SHA-256 con fuente, ya enlazados y candidatos · Reportes: todo lo generado |
-| detalles (F11) | Opciones de la herramienta (profundidad, formato, exclusiones, mínimo de enlaces, nombre exacto, simulación…) · Selección (propiedades del archivo, la extensión, el conjunto, el reporte y su contenido) · Distribución (las diez extensiones más frecuentes) · Proyectos (el backend `script_proyect_tree`) |
-| panel inferior (F4) | Salida (las órdenes y lo que escribe cada herramienta, íntegro) · Registro · Actividad (el historial persistente de operaciones) |
-| barra de estado | carpeta · elementos · espacio libre de la partición · tarea en curso con progreso y cancelar · el resumen de la herramienta |
-| paleta (Ctrl+Alt+I · Ctrl+K) | cualquier orden, «Ir a <herramienta>» o «Carpeta favorita: <nombre>» |
+| menú | Archivo · Laboratorio · Operación · Ver · Herramientas · Ajustes · Ayuda |
+| cabecera | la carpeta de análisis (menú: elegir con el diálogo de KDE, superior, personal, favoritas, Dolphin) · Analizar (F5) · los instrumentos (Ctrl+1…7) · la salida (F4); debajo, las cifras: ocupado, archivos, carpetas, compartido por hardlinks, en duplicados, enlaces rotos, sin permiso |
+| **Mapa** (Ctrl+1) | el árbol de carpetas con tamaño y porcentaje · el mapa del espacio (treemap de dos niveles: carpetas y archivos con área proporcional, coloreados por categoría; clic entra, migas y Alt+↑ suben) con su leyenda · el inspector: la carpeta, lo que contiene de mayor a menor con su barra, Mostrar en Dolphin y el menú de cada elemento |
+| Extensiones (Ctrl+2) | las doce que más ocupan en barras · las categorías con su parte · la tabla de todas (archivos y bytes) · Exportar (CSV, Markdown, Excel) |
+| Duplicados (Ctrl+3) | por contenido (tamaño → primeros 64 KiB → SHA-256), desde N KiB; grupos con su desperdicio; los nombres de un mismo inodo cuentan como una copia; «Unir el grupo» o «Unir todos» con hardlinks (pasa a Operaciones) |
+| Enlaces (Ctrl+4) | los conjuntos de hardlinks (inodo, nombres, tamaño, ahorro; reporte de auditoría; exportar CSV/JSON) y los enlaces simbólicos (destino, roto, fuera de la carpeta) |
+| Comparar (Ctrl+5) | la carpeta de análisis (A) y otra (B) lado a lado: solo en A, solo en B, distinto, igual, mismo inodo; por tamaño y fecha o por contenido; filtros con recuento |
+| Operaciones (Ctrl+6) | crear carpetas en lote (con importar una lista y deshacer), enlazar con hardlinks las copias de un nombre (la herramienta del tema de los sitios), unir duplicados; en seis pasos: Plan · Afectados · Conflictos · Ejecutar (Ctrl+Intro, confirmado) · Verificar (en el disco, aparte del éxito) · Informe (Markdown en la carpeta de reportes) |
+| Informes (Ctrl+7) | el informe de auditoría de la carpeta (tamaños, tipos, duplicados, enlaces) · la estructura (`script_proyect_tree`, vista previa y `estructura.txt`) · los reportes anteriores (abrir, Dolphin, quitar de la lista) |
+| salida (F4) | Salida · Registro de cada operación |
+| paleta (Ctrl+Alt+I · Ctrl+K) | cualquier orden o «Carpeta favorita: <nombre>» |
 
-Regla de todo lo que escribe: **F5 simula y muestra el plan; Ctrl+Intro aplica tras un diálogo con el recuento**;
-las casillas «Simulación» de Carpetas y de Crear hardlinks hacen que Aplicar también solo simule. Carpetas conserva
-«Deshacer la última creación» (Ctrl+Z; solo las carpetas que siguen vacías). La creación de hardlinks usa el enlace
-atómico de `../script_hardlinks-creator/lib/` (intacto: lo usa el hub para el tema de los 12 sitios).
+| Duplicados (Lliphi Claro) | Operación en seis pasos: los conflictos (Lliphi Oscuro) |
+|---|---|
+| ![Duplicados](../docs/figuras/filesystem-studio-duplicados-claro.png) | ![Operación](../docs/figuras/filesystem-studio-operacion-oscuro.png) |
 
-Qué escribe y dónde: los árboles (`estructura.<fmt>`) en la carpeta de trabajo (Aplicar) o donde se elija
-(Exportar…); las exportaciones y los reportes en la carpeta de reportes (por omisión `reports/`, ignorada por git);
-las preferencias, el historial y el diario de deshacer en `~/.config/` (QSettings, las mismas claves que 1.x);
-carpetas y hardlinks, en la carpeta de trabajo y solo al aplicar.
+Reglas: **F5 solo lee** (analiza); **nada se escribe antes del paso 4**, que se confirma con lo que se va a escribir y
+lo que se omite; la verificación se hace en el disco, aparte de lo que dijo la ejecución; cada operación deja su
+informe. El análisis cuenta cada inodo una vez (como `du`), no sigue enlaces simbólicos y no excluye nada. Los
+hardlinks se crean con el enlace atómico de `../script_hardlinks-creator/lib/` (intacto: lo usa el hub para el tema de
+los 12 sitios).
+
+Qué escribe y dónde: carpetas y hardlinks, en la carpeta de análisis y solo en el paso 4; los informes y las
+exportaciones, en la carpeta de reportes (por omisión `reports/`, ignorada por git); `estructura.txt`, en la carpeta;
+las preferencias y el historial, en `~/.config/` (QSettings, las mismas claves que 1.x).
 
 ## Uso
 
@@ -61,26 +67,26 @@ carpetas y hardlinks, en la carpeta de trabajo y solo al aplicar.
 /usr/bin/python3 studio/main.py            # desde ~/Documents/filesystem-studio; --smoke la abre y la cierra
 ./install.sh                               # el acceso directo en el menú de aplicaciones (-n simula; --quitar)
 tests/run.sh                               # pruebas (sin pantalla, carpetas temporales)
-/usr/bin/python3 studio/capturar.py salida.png --herramienta detectar --carpeta ~/Documents/web   # una captura con datos reales
+/usr/bin/python3 studio/capturar.py salida.png --muestra --instrumento mapa   # una captura con la carpeta de muestra (HOME temporal)
 ```
 
 Requisitos: el Python y el Qt del sistema (Kubuntu 26.04): `python3-pyside6.qtquick`, `python3-pyside6.qtquickcontrols2`,
 `qml6-module-org-kde-kirigami`, `qml6-module-org-kde-kirigamiaddons-formcard`, `qml6-module-org-kde-desktop`,
-`qml6-module-org-kde-syntaxhighlighting`, `qml6-module-qtquick-dialogs`; `gui-comun` 2.1 (en `~/Documents/gui-comun` o
-por pip); el binario `tree` para Árbol; `xdg-open`; `python3-openpyxl` solo para exportar Extensiones a Excel. El
-PySide6 de pip no carga Kirigami.
+`qml6-module-org-kde-syntaxhighlighting`, `qml6-module-org-kde-quickcharts`, `qml6-module-qtquick-dialogs`,
+`python3-pyside6.qtwidgets` (la `QApplication` del diálogo de archivos de KDE); `gui-comun` 3.x (en `~/Documents/gui-comun`
+o por pip); el binario `tree` para la estructura; `dolphin` o `xdg-open`; `python3-openpyxl` solo para exportar a Excel.
+El PySide6 de pip no carga Kirigami.
 
 ## Estructura
 
 | carpeta / archivo | qué es |
 |---|---|
 | `main.py` | entrada, sin lógica; `/usr/bin/python3` |
-| `capturar.py` | una captura real para la documentación (esquema, carpeta, herramienta, paleta) sin tocar las preferencias |
-| `fs_app/aplicacion.py` | arma la aplicación: servicios, controladores, el registro de acciones (menú, barra, atajos, paleta; Ejecutar y Aplicar cambian con la herramienta) y carga `fs_app/qml/Main.qml` |
-| `fs_app/controladores/` | `espacio` (carpeta de trabajo, herramienta activa, favoritas, actividad, resumen), `explorador`, `arbol`, `extensiones`, `carpetas`, `hardlinks` (detectar y crear), `reportes`, `ajustes`: los QObject que QML ve como `studio.<nombre>` |
-| `fs_app/modelos/carpeta.py` | el explorador: un `ModeloArbol` perezoso (`os.scandir`, tipo e icono por `QMimeDatabase`), sin QtWidgets |
-| `fs_app/services/` | la lógica, sin Qt salvo `export_service` (QtGui): árbol (`tree`), escaneo de extensiones, carpetas, hardlinks (importa `../script_hardlinks-creator/lib/`), exportación, preferencias, y `info_service` (listar, propiedades, espacio) |
-| `fs_app/qml/Main.qml` · `componentes/` | la ventana (`GuiComun.VentanaStudio`) y sus ranuras; las opciones y la selección de cada herramienta, la vista de texto, la actividad, el diálogo de ajustes |
+| `capturar.py` · `muestra.py` | una captura para la documentación (esquema con su Kvantum, instrumento, operación y paso, paleta) sin tocar las preferencias · la carpeta de muestra inventada (`--muestra`) |
+| `fs_app/aplicacion.py` | arma la aplicación: servicios, controladores, el registro de acciones (menú, atajos, paleta; cada una con su estado: lectura, escritura, eliminación) y carga `fs_app/qml/Main.qml` |
+| `fs_app/controladores/` | `espacio` (carpeta de análisis, favoritas, actividad; abrir y Dolphin con el `Escritorio` de gui-comun), `laboratorio` (análisis, mapa, extensiones, duplicados, enlaces simbólicos, comparación, informe de auditoría), `operacion` (las escrituras en seis pasos), `hardlinks` (detección y su reporte), `arbol` (estructura), `reportes`, `ajustes`: los QObject que QML ve como `studio.<nombre>` |
+| `fs_app/services/` | la lógica, sin Qt salvo `export_service` (QtGui): `analisis` (recorrido, cada inodo una vez, treemap squarified), `duplicados` (por contenido; enlaces simbólicos), `comparar`, `pasos` (plan, ejecutar, verificar, informe), hardlinks (importa `../script_hardlinks-creator/lib/`), carpetas, árbol (`tree`), exportación, preferencias, `info_service` (propiedades, espacio) |
+| `fs_app/qml/Main.qml` · `componentes/` | la ventana (`GuiComun.VentanaBase`): cabecera con la carpeta, los instrumentos y las cifras; `VistaMapa` (con `MapaEspacio`), `VistaExtensiones`, `VistaDuplicados`, `VistaEnlaces`, `VistaComparar`, `VistaOperaciones` (con `PasosOperacion`), `VistaInformes`; `MenuRuta`, `ColoresCategoria`, el diálogo de ajustes |
 | `fs_app/recursos/marca.svg` | el icono del lanzador (lo único con el acento del studio) |
 | `fs_app/utils/paths.py` | rutas canónicas: los backends por la raíz del repo, `DOCS_ROOT` por `gui_comun.rutas` |
 | `reports/` | reportes y exportaciones por omisión (ignorado por git) |
@@ -92,12 +98,17 @@ Backends (suites de primer nivel de este repo, cada una con su README): `../scri
 ## Límite honesto
 
 - **La GUI porta, no envuelve** (`../docs/decisiones.md` §1), salvo la creación de hardlinks (importa el `lib/` del
-  creador) y el modo Proyectos de Árbol (ejecuta `../script_proyect_tree/main.sh`): un cambio de comportamiento se
-  hace en la herramienta y en el servicio que la porta.
+  creador) y el modo Proyectos de Árbol (ejecuta `../script_proyect_tree/main.sh`). Desde la reingeniería, el análisis
+  de extensiones de la ventana es el del laboratorio (`studio/fs_app/services/analisis.py`, que también pesa en bytes); la herramienta
+  de terminal `script_count_files_by_extension` sigue por su cuenta.
+- **El análisis se rehace entero** (F5): no vigila la carpeta ni es incremental; una carpeta como `web/` tarda menos de un
+  segundo con la caché del sistema de archivos caliente (medido el 2026-11-02 sobre `web/`).
 - **Exportar a Excel** necesita `openpyxl` en el Python del sistema (`apt install python3-openpyxl`); sin él, el
   mensaje lo dice y CSV y Markdown siguen disponibles.
 - **El modo Proyectos** ofrece los grupos del backend (`all`, `pub`, `scripts`, `campustex`, `website`, `extra`);
   `pub` y `campustex` hoy no encuentran nada (`../script_proyect_tree/README.md`).
-- **El árbol no se ordena por cabecera** (la tabla sí): `ArbolDatos` lo hará cuando un studio lo pida.
+- **El árbol no se ordena por cabecera** (ya viene de mayor a menor); el mapa no tiene vista de anillos (*sunburst*).
+- **Unir duplicados** solo enlaza copias en el mismo sistema de archivos y con permiso de escritura (los demás van a
+  Conflictos); no borra duplicados.
 - **Las traducciones no existen**: la interfaz es en español; las de Qt y Kirigami se cargan del sistema.
-- Solo probado en Linux (Kubuntu 26.04, Plasma 6.6, Wayland; depende de `xdg-open` y `konsole`).
+- Solo probado en Linux (Kubuntu 26.04, Plasma 6.6, Wayland; depende de `dolphin`, `xdg-open` y `konsole`).

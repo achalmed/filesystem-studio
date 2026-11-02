@@ -7,6 +7,10 @@ creado: 2026-11-02
 ---
 # Rediseño de Filesystem Studio: una carpeta de trabajo y sus herramientas
 
+> **Sustituido el 2026-11-02 por `reingenieria.md`**: el autor pidió que cada studio deje de parecerse a Dolphin;
+> Filesystem Studio es ahora un laboratorio de sistemas de archivos (mapa del espacio, duplicados, comparación,
+> operaciones en seis pasos) sobre `VentanaBase` de `gui-comun` 3.0. Este documento queda como historia del diseño anterior.
+
 Fase 5 de la modernización de la familia de studios (`gui-comun/docs/arquitectura-qml-kirigami.md` §8): Filesystem
 Studio es el primero que sigue al piloto Git Studio, cuyo lenguaje visual y arquitectura de información
 (`git-studio/docs/rediseno.md` §2, §4, §6, §8) el autor aprobó el 2026-11-01 «para todos los programas de la

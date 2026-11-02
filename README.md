@@ -21,9 +21,9 @@ Suites de esta carpeta (6); índice global en `meta/INDICE_SCRIPTS.md`. Patrón:
 
 ## Qué es
 
-**Filesystem Studio** es una aplicación de escritorio (QML + Kirigami sobre `gui-comun` 2.x, con el Python y el Qt
-del sistema): una carpeta de trabajo y siete herramientas sobre ella (explorar, árbol, extensiones, carpetas en lote,
-detectar y crear hardlinks, reportes) en un espacio de trabajo al estilo de Dolphin (`docs/rediseno.md`, fase 5 de la
+**Filesystem Studio** es una aplicación de escritorio (QML + Kirigami sobre `gui-comun` 3.x, con el Python y el Qt
+del sistema): un laboratorio de sistemas de archivos —mapa del espacio, extensiones, duplicados, hardlinks y enlaces,
+comparación de carpetas, operaciones en seis pasos verificadas, informes de auditoría— (`docs/reingenieria.md`, 2026-11-02; antes `docs/rediseno.md`, fase 5 de la
 modernización de la familia). Su lógica vive aquí mismo, en cinco herramientas de terminal que siguen funcionando por
 su cuenta:
 
@@ -68,7 +68,7 @@ tests/run.sh                                                  # pruebas (GUI sin
 | `studio/` | Filesystem Studio: `main.py`, `capturar.py`, `fs_app/` (aplicación, controladores, modelos, servicios, QML, recursos), `suite.yml`, README | a mano; `reports/` ignorado |
 | `script_*/` | las cinco suites de terminal (patrón `main` + `config` + `lib`, `suite.yml`, README) | a mano; `archivos.txt`, `reports/` y `estructura.txt` ignorados |
 | `tests/` | pytest: modelos y controladores sobre carpetas temporales, cada QML y `--smoke` con `/usr/bin/python3`, cada herramienta en simulación y las exclusiones del creador de hardlinks | a mano |
-| `docs/decisiones.md` · `docs/rediseno.md` · `docs/figuras/` | por qué el repo es así; el diseño del espacio de trabajo y sus capturas reales | a mano; `docs/README.md` por `core/docs.py indice` |
+| `docs/decisiones.md` · `docs/reingenieria.md` · `docs/rediseno.md` · `docs/figuras/` | por qué el repo es así; la arquitectura del laboratorio desde el 2026-11-02 y el diseño anterior; sus capturas (las de antes en `docs/figuras/antes/`) | a mano; `docs/README.md` por `core/docs.py indice` |
 | `requirements.txt` | solo dice que el studio corre con los paquetes de apt del sistema (nada de pip) | a mano |
 
 ## Límite honesto

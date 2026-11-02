@@ -12,6 +12,7 @@ Lo primero que se lee y lo último que se escribe en cada sesión (regla 10 de l
 
 | fecha | qué | dónde se ve |
 |---|---|---|
+| 2026-11-02 | **Reingeniería (carril A)**: Filesystem Studio pasa de variación de Dolphin a laboratorio de sistemas de archivos sobre `gui-comun` 3.0 (`VentanaBase`): carpeta de análisis y siete instrumentos — Mapa (árbol con tamaños + treemap de dos niveles + inspector), Extensiones (bytes, barras, categorías, exportar), Duplicados por contenido, Enlaces (hardlinks y simbólicos), Comparar A/B, Operaciones en seis pasos verificadas (carpetas en lote con deshacer, enlazar copias de un nombre, unir duplicados), Informes (auditoría, estructura, reportes) —; Dolphin por `escritorio`, diálogos de KDE; retirados Explorador, Carpetas, Extensiones y su QML; el creador de hardlinks intacto (`web/scripts/sync-theme-pubs.sh --verificar`: sin diferencias, antes y después); 40 pruebas; capturas con la carpeta de muestra. Rama `wip/2026-11-02-reingenieria` (worktree `~/.cache/reingenieria/filesystem-studio`), sin fusionar ni empujar | `docs/reingenieria.md`; `docs/figuras/filesystem-studio-*.png` (antes en `docs/figuras/antes/`); `studio/README.md` |
 | 2026-11-02 | El autor dio por buena la fase 5 (P3): `wip/2026-11-02-qml` fusionada en `main` y retirada; `gui-comun` 2.1.0 en su remoto; `docs/rediseno.md` a `hecho` | `git log` |
 | 2026-11-02 | **Fase 5, Filesystem Studio en QML + Kirigami** sobre `gui-comun` 2.1: `docs/rediseno.md` (auditoría de la GUI de Widgets, las ocho preguntas, la arquitectura de información, decisiones F1–F8); `studio/` reescrito como un espacio de trabajo con una carpeta de trabajo y siete herramientas (Explorar con árbol perezoso, Árbol, Extensiones con distribución, Carpetas en lote con plan, confirmación y deshacer, Detectar y Crear hardlinks con plan y confirmación, Reportes con vista previa y conversión a HTML/PDF), `main.py` sin lógica, `aplicacion.py` con el registro de acciones (Ejecutar F5 simula o lee, Aplicar Ctrl+Intro escribe tras confirmar), ocho controladores, `services/` intactos más `info_service`; corre con `/usr/bin/python3`; 39 pruebas (`tests/run.sh`); capturas reales en Lliphi Oscuro, Claro y la paleta; `CLAUDE.md`, READMEs y `docs/decisiones.md` §5 al día; `gui-comun` ganó 2.1.0 (`ArbolDatos`, `CampoRuta`, `ModeloTabla`, `ModeloArbol`, anchos recordados, cuatro correcciones) | `docs/figuras/filesystem-studio-{oscuro,claro,paleta}.png`; `studio/README.md`; `/usr/bin/python3 studio/main.py` |
 | 2026-10-31 | **Interfaz renovada** con el diseño común de `gui_comun` (acento verde): barra lateral plegable con marca, paleta Ctrl+K, avisos, consola oculta que avisa al terminar, portada «Inicio» con cifras y mosaicos, gráfico de extensiones propio (sin QtCharts); las hojas `.qss`, retiradas | `studio/README.md` §Uso; `python3 -m pytest -q tests` |
@@ -22,6 +23,12 @@ Lo primero que se lee y lo último que se escribe en cada sesión (regla 10 de l
 nada en curso
 
 ## Por hacer
+
+- 2026-11-02 · dueño: **el autor** · probar el laboratorio en la sesión real sobre sus carpetas (el mapa de una carpeta
+  grande, duplicados y su unión con hardlinks en una carpeta de prueba antes que en una real). Fuera de la jornada: vista
+  de anillos (*sunburst*), análisis incremental, borrar duplicados, mover o renombrar en lote.
+- 2026-11-02 · dueño: director · regenerar el bloque `suite:` de `studio/README.md` (`core/suites.py generar --aplicar`:
+  `studio/suite.yml` ya tiene el resumen nuevo) y pasar `docs/rediseno.md` a `historial/`.
 
 - 2026-11-02 · dueño: director · lo que quedó fuera: el árbol de Explorar, Detectar y Crear no se ordena por cabecera
   (`ArbolDatos` lo tendrá con `KSortFilterProxyModel` cuando un studio lo pida); «Configurar atajos de teclado…» y

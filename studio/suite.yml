@@ -1,8 +1,8 @@
-# studio/suite.yml — suite filesystem_studio: Aplicación de escritorio (QML + Kirigami sobre gui-comun) con una carpeta de trabajo y siete herramientas: explorar, árbol, extensiones, carpetas en lote, detectar y crear hardlinks, reportes.
+# studio/suite.yml — suite filesystem_studio: Aplicación de escritorio (QML + Kirigami sobre gui-comun) un laboratorio de sistemas de archivos: mapa del espacio (treemap), extensiones, duplicados por contenido, hardlinks y enlaces simbólicos, comparación de carpetas, operaciones en seis pasos verificadas e informes de auditoría.
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: filesystem_studio
 objetivo: sistema
-resumen: 'Aplicación de escritorio (QML + Kirigami sobre gui-comun) con una carpeta de trabajo y siete herramientas: explorar, árbol, extensiones, carpetas en lote, detectar y crear hardlinks, reportes.'
+resumen: 'Aplicación de escritorio (QML + Kirigami sobre gui-comun) un laboratorio de sistemas de archivos: mapa del espacio (treemap), extensiones, duplicados por contenido, hardlinks y enlaces simbólicos, comparación de carpetas, operaciones en seis pasos verificadas e informes de auditoría.'
 escribe_en:
 - archivos
 simula_por_defecto: false

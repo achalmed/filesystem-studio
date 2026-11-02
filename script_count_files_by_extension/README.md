@@ -36,8 +36,9 @@ Las extensiones se normalizan a minúsculas (`.PDF` y `.pdf` cuentan juntas); lo
 como `.bashrc` se agrupan bajo `sin_extension`.
 
 No escribe nada en disco ni tiene modo de simulación (solo lee). Para guardar el resultado, redirija la salida con
-`--no-color`. Es el backend de la página Estadísticas de Filesystem Studio (`studio/`, en este mismo repo), que lo porta a
-`studio/fs_app/services/scanner_service.py`.
+`--no-color`. Fue el backend de la página Estadísticas de Filesystem Studio; desde la reingeniería del 2026-11-02 la
+ventana usa su propio análisis (`studio/fs_app/services/analisis.py`, que además pesa en bytes) y esta herramienta sigue
+por su cuenta, sin cambios.
 
 ## Uso
 

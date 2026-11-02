@@ -5,8 +5,8 @@ estado: activo
 # CLAUDE.md — filesystem-studio
 
 Guía para el asistente. Rige la del raíz (`~/Documents/CLAUDE.md`); aquí solo lo propio. `AGENTS.md` es un enlace
-a este archivo. Léase antes: `estado.md`, `README.md`, `docs/rediseno.md` (el diseño del studio) y el README de lo que
-se toque (`studio/README.md` o el de la herramienta).
+a este archivo. Léase antes: `estado.md`, `README.md`, `docs/reingenieria.md` (la arquitectura del studio desde el
+2026-11-02; `docs/rediseno.md` es la anterior) y el README de lo que se toque (`studio/README.md` o el de la herramienta).
 
 ## Reglas que no se negocian
 
@@ -21,16 +21,21 @@ se toque (`studio/README.md` o el de la herramienta).
 - **Los servicios portan, no envuelven** (`docs/decisiones.md` §1): un cambio de comportamiento se hace en la
   herramienta y en su servicio de `studio/fs_app/services/`, en el mismo commit. Excepciones: la creación de
   hardlinks importa `script_hardlinks-creator/lib/` y el árbol en modo «Proyectos» ejecuta `script_proyect_tree/main.sh`.
-- **Lo común de los studios es de `gui-comun`** (repo `~/Documents/gui-comun`, paquete `gui_comun` 2.x): la ventana
-  de trabajo y sus paneles (módulo QML `GuiComun`: `VentanaStudio`, `ArbolDatos`, `TablaDatos`, `PanelDetalles`,
-  `CampoRuta`…), las acciones, las tareas, la consola, los modelos. Un arreglo ahí se hace en `gui-comun` y lo prueban
-  los studios; aquí solo quedan `studio/fs_app/utils/paths.py` y lo propio.
+- **Lo común de los studios es de `gui-comun`** (repo `~/Documents/gui-comun`, paquete `gui_comun` 3.x): la ventana
+  base (`VentanaBase`), `ArbolDatos`, `TablaDatos`, `Grafico`, `CampoRuta`, los diálogos de KDE, `escritorio`
+  (Dolphin), los errores presentables, las acciones con su estado, las tareas, la consola, los modelos. Un arreglo ahí
+  se hace en `gui-comun` y lo prueban los studios; aquí solo queda lo propio del laboratorio.
+- **Es un laboratorio, no un explorador** (`docs/reingenieria.md`): una carpeta de análisis y siete instrumentos; el
+  Mapa (árbol con tamaños + treemap) es el protagonista. **Toda escritura va en seis pasos** (`studio/fs_app/services/pasos.py`,
+  `studio/fs_app/controladores/operacion.py`): plan, afectados, conflictos, ejecutar (confirmado, `operacion="escritura"`), verificar
+  (en el disco, aparte del éxito), informe. F5 solo lee. El análisis cuenta cada inodo una vez y no excluye nada.
 - **Python no construye interfaz y QML no ejecuta procesos** (`gui-comun/docs/arquitectura-qml-kirigami.md` §4.2):
   los controladores (`studio/fs_app/controladores/`) exponen modelos, propiedades y `@Slot`; el QML
   (`studio/fs_app/qml/`) pinta y pide. Toda escritura pasa por `services/`; lo largo corre en `gui_comun.tareas` con
-  progreso y cancelación. Cada operación existe una sola vez, en `studio/fs_app/aplicacion.py` (`Acciones`), y
-  aparece en menú, barra, menú contextual y paleta desde ahí; «Ejecutar» (F5) simula o lee y «Aplicar» (Ctrl+Intro)
-  escribe tras confirmar (regla 3 del workspace). Cero colores propios en QML; ningún nombre ni logotipo dentro.
+  progreso y cancelación. Cada operación existe una sola vez, en `studio/fs_app/aplicacion.py` (`Acciones`), con su
+  estado, y aparece en menú y paleta desde ahí; F5 analiza y Ctrl+Intro ejecuta el paso 4 tras confirmar (regla 3 del
+  workspace). Cero colores propios en QML (los de las categorías se derivan del acento: `ColoresCategoria.qml`);
+  ningún nombre ni logotipo dentro.
 - **Corre con el Python del sistema** (`/usr/bin/python3`: `main.py`, `install.sh`, el `.desktop`, `suite.yml`):
   su Qt es el que trae Kirigami. El PySide6 de Anaconda no sirve; nada de QtWidgets en el studio.
 - **Nombres que despistan**: el árbol es `script_proyect_tree` (con esa grafía) y escribe `estructura.txt`, un
@@ -51,4 +56,7 @@ python3 core/archivos.py validar filesystem-studio
 python3 core/suites.py validar
 ```
 
-Con RAM limitada, la GUI se abre solo con `QT_QPA_PLATFORM=offscreen`; pytest nunca en `/tmp`.
+Con RAM limitada, la GUI se abre solo con `QT_QPA_PLATFORM=offscreen`; pytest nunca en `/tmp`. Capturas, con la
+carpeta de muestra y `HOME` temporal: `/usr/bin/python3 studio/capturar.py docs/figuras/x.png --muestra --instrumento mapa`
+(`--esquema <.colors>` elige también el tema de Kvantum a juego). El creador de hardlinks importa `core/py-common`
+subiendo carpetas: en un worktree fuera de `~/Documents`, las pruebas necesitan un `core` alcanzable desde arriba.

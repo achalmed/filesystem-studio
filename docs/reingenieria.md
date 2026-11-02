@@ -23,7 +23,7 @@ El diseño anterior (fase 5) está en `rediseno.md`.
 - **Es Dolphin.** `studio/fs_app/qml/Main.qml` es una `VentanaStudio`: siete «herramientas» como filas de navegación a
   la izquierda, el resultado (árbol, tabla o texto) en el centro, un panel de detalles con opciones a la derecha y la
   consola abajo. Una carpeta de trabajo y siete listas; nada se ve: los tamaños son una columna de texto.
-- **No hay visualización del espacio**: `componentes/Distribucion.qml` son barras de una lista; ni mapa de directorios
+- **No hay visualización del espacio**: el componente `Distribucion` (retirado) eran barras de una lista; ni mapa de directorios
   (treemap/sunburst como Filelight, Baobab o WizTree) ni el tamaño acumulado de cada carpeta.
 
 ### 1.2 Funcional
@@ -104,7 +104,29 @@ Sobre `VentanaBase`: una **carpeta de análisis** y **instrumentos** en la barra
   (`script_proyect_tree`) y los reportes anteriores.
 - **Atajos**: F5 analizar, Ctrl+O carpeta, Alt+↑ subir en el mapa, Ctrl+1…7 instrumentos, Ctrl+Mayús+C copiar ruta.
 
-## 4. Lo que queda fuera
+## 4. El resultado (capturas con la carpeta de muestra, `HOME` temporal)
+
+| Mapa (Lliphi Oscuro) | Mapa (Lliphi Claro) |
+|---|---|
+| ![Mapa oscuro](figuras/filesystem-studio-mapa-oscuro.png) | ![Mapa claro](figuras/filesystem-studio-mapa-claro.png) |
+
+| Extensiones | Duplicados | Enlaces |
+|---|---|---|
+| ![Extensiones](figuras/filesystem-studio-extensiones-claro.png) | ![Duplicados](figuras/filesystem-studio-duplicados-claro.png) | ![Enlaces](figuras/filesystem-studio-enlaces-claro.png) |
+
+| Comparar | Operación: los conflictos (paso 3) | Informes |
+|---|---|---|
+| ![Comparar](figuras/filesystem-studio-comparar-oscuro.png) | ![Operación](figuras/filesystem-studio-operacion-oscuro.png) | ![Informes](figuras/filesystem-studio-informes-oscuro.png) |
+
+Antes y después: la de antes (§1) era la tabla de Dolphin con siete herramientas en la navegación; la de ahora se
+reconoce como un analizador de disco y de estructuras aunque se le quite el nombre. Las capturas se regeneran con
+`studio/capturar.py --muestra` (`studio/muestra.py` crea la carpeta inventada).
+
+**Los colores de las categorías** se derivan del acento del tema (su tono girado en séptimos): el esquema oscuro de
+Lliphi solo trae rojo, naranja y verde entre sus colores semánticos, y con ellos documentos, datos y comprimidos salían
+del mismo rojo.
+
+## 5. Lo que queda fuera
 
 - Borrar duplicados (solo se unen con hardlinks o se muestran en Dolphin); mover o renombrar en lote.
 - Un *sunburst* además del *treemap*; el análisis incremental (vigilar la carpeta).
