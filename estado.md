@@ -1,7 +1,7 @@
 ---
 tipo: estado
 estado: activo
-actualizado: 2026-10-31
+actualizado: 2026-11-02
 ---
 # estado.md — filesystem-studio (privado y sin remoto)
 
@@ -17,7 +17,7 @@ Lo primero que se lee y lo último que se escribe en cada sesión (regla 10 de l
 
 ## En curso
 
-nada en curso
+- 2026-11-02 · director · **fase 5, migración a QML + Kirigami** sobre `gui-comun` 2.x (rama `wip/2026-11-02-qml`): auditoría y diseño en `docs/rediseno.md` (hecho); sigue el marco (2.1.0: `ArbolDatos`, `CampoRuta`, modelos), la reescritura de `studio/`, pruebas, capturas y documentos.
 
 ## Por hacer
 
