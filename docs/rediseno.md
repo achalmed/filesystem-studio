@@ -11,9 +11,11 @@ Fase 5 de la modernización de la familia de studios (`gui-comun/docs/arquitectu
 Studio es el primero que sigue al piloto Git Studio, cuyo lenguaje visual y arquitectura de información
 (`git-studio/docs/rediseno.md` §2, §4, §6, §8) el autor aprobó el 2026-11-01 «para todos los programas de la
 familia». Este documento aplica ese diseño a este studio: primero la auditoría de lo que hay (§1), después las ocho
-preguntas de producto (§2), la arquitectura de información (§3), la ventana (§4), los componentes (§5), lo que el
-marco necesita (§6) y las decisiones (§7). Mientras está en `borrador` describe lo que se va a construir; al cerrar
-la fase documenta lo construido.
+preguntas de producto (§2), la arquitectura de información (§3), la ventana (§4), lo construido (§5), los componentes
+(§6), lo que el marco necesitó (§7) y las decisiones (§8). **Está construido** (rama `wip/2026-11-02-qml`, 2026-11-02): las capturas de
+§5 son reales; pasa a `hecho` con la validación P3 del autor (`../estado.md`).
+
+![Filesystem Studio en Lliphi Oscuro: Detectar hardlinks sobre web](figuras/filesystem-studio-oscuro.png)
 
 ## 1. Auditoría de la GUI actual (Widgets, `gui-comun` 1.x)
 
@@ -26,7 +28,7 @@ lógica:
 | Inicio | cifras (espacio usado, operaciones, reportes), seis mosaicos que llevan a cada página, listas de actividad, favoritas y últimos reportes | historial (`HistoryService`), favoritas (`SettingsService`), `shutil.disk_usage` | historial y preferencias | el espacio en disco se consulta en la vista; es un panel de control, no un lugar de trabajo |
 | Explorador | `QTreeView` sobre `QFileSystemModel` desde `~`; ruta editable, subir, abrir en el gestor, copiar ruta; menú contextual con abrir, propiedades, añadir a favoritas y «Usar en…» (envía la carpeta a otra página) | archivo o carpeta: nombre, tamaño, tipo, fecha; propiedades (`os.stat`: inodo, enlaces, permisos, propietario) | nada: `QFileSystemModel` es de Qt | todo en el controlador (`xdg-open`, portapapeles, `os.path`), el diálogo de propiedades consulta el disco en la vista |
 | Árbol | opciones (carpeta, profundidad, formato txt·md·json, tamaños y fechas, exclusiones), vista previa, guardar `estructura.<fmt>` en la carpeta, exportar; «Proyectos»: ejecuta `script_proyect_tree/main.sh` con `--target` y simulación | un árbol de texto generado por el binario `tree`; el archivo de salida | `tree_service` (orden de `tree`, cabecera, formatos, `backend_argv`) | la validación de la carpeta y los diálogos de guardar en el controlador |
-| Estadísticas | escaneo recursivo con exclusiones; tabla ordenable y filtrable; gráfico de barras de las diez extensiones más frecuentes; exportar CSV, Markdown, Excel | extensión: cantidad, bytes, porcentaje; totales (archivos, carpetas, tamaño) | `scanner_service` (port del `lib/scanner.sh`), `export_service`, `models/extension_model` | el resumen y el gráfico se arman en el controlador |
+| Estadísticas | escaneo recursivo con exclusiones; tabla ordenable y filtrable; gráfico de barras de las diez extensiones más frecuentes; exportar CSV, Markdown, Excel | extensión: cantidad, bytes, porcentaje; totales (archivos, carpetas, tamaño) | `scanner_service` (port del `script_count_files_by_extension/lib/scanner.sh`), `export_service`, `models/extension_model` | el resumen y el gráfico se arman en el controlador |
 | Carpetas | directorio base, lista de nombres (manual o importada de TXT, CSV, Markdown), vista previa del plan (se creará · ya existe · rechazada), simulación opcional, crear, deshacer la última creación (solo carpetas vacías) | nombre de carpeta: estado y nota; el diario de deshacer | `folder_service` (port fiel de `script_create_folders_batch`: saneo, rutas seguras, plan, creación, deshacer) | el árbol del plan se rellena a mano; **crea de verdad por defecto** (la casilla de simulación viene desmarcada) |
 | Hardlinks | tres pestañas: **Detectar** (carpeta, mínimo de enlaces; árbol de conjuntos por inodo; exportar CSV, JSON; generar reporte Markdown), **Crear** (carpeta, nombre exacto; buscar duplicados por SHA-256 → plan por grupo; simulación; crear), **Reportes** (vista del reporte; exportar Markdown, HTML, PDF) | conjunto de hardlinks (inodo, enlaces, tamaño, ahorro, rutas, enlaces fuera del árbol); grupo del plan (hash, fuente, ya enlazados, candidatos válidos u omitidos) | `hardlink_service` (detección nativa; el plan y el enlace atómico importan `script_hardlinks-creator/lib/`), `export_service` | el reporte se genera y se guarda en el hilo de la interfaz (N-16); los árboles se rellenan a mano |
 | Reportes | tabla de todo lo generado (fecha, módulo, ruta, descripción); abrir, abrir la carpeta, quitar de la lista | reporte: fecha, módulo, ruta, descripción, existe | `HistoryService` | `xdg-open` en el controlador |
@@ -168,7 +170,28 @@ GUI sigue importando su `lib/` y `web/scripts/sync-theme-pubs.sh` sigue usando s
 Proporciones y comportamiento según el ancho: los del piloto (`git-studio/docs/rediseno.md` §4.1–4.2); los paneles,
 divisores, geometría y **anchos de columna** (2.1) se recuerdan en QSettings.
 
-## 5. Componentes
+## 5. Lo construido
+
+Tres capturas reales (`studio/capturar.py`, 1280 × 800, el Qt del sistema con Kirigami 6.24, datos reales de
+`~/Documents/web`, sin tocar el escritorio): la detección de hardlinks en Lliphi Oscuro y Lliphi Claro, y la paleta de
+órdenes filtrando «carp» sobre la tabla de extensiones.
+
+| | |
+|---|---|
+| ![Lliphi Oscuro](figuras/filesystem-studio-oscuro.png) | ![Lliphi Claro](figuras/filesystem-studio-claro.png) |
+
+![Paleta de órdenes (Ctrl+Alt+I) filtrando «carp»](figuras/filesystem-studio-paleta.png)
+
+Qué hay detrás: `studio/fs_app/aplicacion.py` (el registro de acciones: §3.3 íntegro; Ejecutar y Aplicar cambian de
+texto, icono y disponibilidad con la herramienta), ocho controladores (`espacio`, `explorador`, `arbol`, `extensiones`,
+`carpetas`, `hardlinks`, `reportes`, `ajustes`), el modelo perezoso del explorador, los servicios de 1.x intactos más
+`info_service` (listar, propiedades, espacio), `studio/fs_app/qml/Main.qml` sobre `VentanaStudio` y quince componentes propios
+(opciones y selección por herramienta, la vista de texto, la actividad, el diálogo de ajustes); 39 pruebas
+(`tests/run.sh`: modelos y controladores sobre carpetas temporales con creación real de carpetas y de hardlinks, cada
+QML y `--smoke` con `/usr/bin/python3`, la simulación de las cinco herramientas). Lo que quedó fuera está en
+`../estado.md` §Por hacer.
+
+## 6. Componentes
 
 | región | componente | función |
 |---|---|---|
@@ -179,7 +202,7 @@ divisores, geometría y **anchos de columna** (2.1) se recuerdan en QSettings.
 | Panel inferior | `GuiComun.PanelInferior` con la pestaña extra Actividad (historial de `HistoryService`) | la salida íntegra (órdenes de `tree`, el `main.sh` del backend, cada carpeta y cada enlace) |
 | Diálogos | `Kirigami.PromptDialog` (confirmar Aplicar con el recuento), `QtQuick.Dialogs` (`FolderDialog`, `FileDialog` para elegir carpeta, archivo de referencia, lista a importar, destino de exportación), `GuiComun.DialogoAjustes` (General · Carpetas favoritas · Exclusiones) | lo que se pide y se cierra |
 
-## 6. Lo que el marco necesita (`gui-comun` 2.1.0)
+## 7. Lo que el marco necesitó (`gui-comun` 2.1.0)
 
 - **`ArbolDatos`**: `TreeView` de Qt Quick con `HorizontalHeaderView`, la misma anatomía y roles que `TablaDatos`
   (`display`, `nivel`, `icono`, `habilitado`; `columnas` con `ancho`, `alinear`, `mono`, `semantica`, `conIcono`,
@@ -191,12 +214,14 @@ divisores, geometría y **anchos de columna** (2.1) se recuerdan en QSettings.
   cada studio repetía a mano.
 - **`CampoRuta`**: campo de ruta con botón que abre `FolderDialog` o `FileDialog` (la barra de este studio, el diálogo
   del directorio base de Git Studio, las preferencias de todos).
-- **`TablaDatos.claveAjustes`**: anchos de columna recordados entre sesiones (pendiente de `componentes.md` §3).
+- **`TablaDatos.claveAjustes`**: anchos de columna recordados entre sesiones (el pendiente §3 de la referencia de componentes de gui-comun).
 
-Nada de `widgets/` se toca. La versión sube a 2.1.0 con `CHANGELOG`, `docs/componentes.md`, galería y pruebas; la
-etiqueta `v2.1.0` queda local hasta el visto bueno del autor.
+Nada de `widgets/` se toca. La versión subió a 2.1.0 con su CHANGELOG, la referencia de componentes, galería y pruebas, más
+lo que la reescritura sacó a la luz (el mensaje de vacío fuera del Flickable, la expansión al reponer el modelo, el
+margen de la última columna, `Accion.textoPlano` con aviso); la etiqueta `v2.1.0` queda local hasta el visto bueno
+del autor.
 
-## 7. Decisiones
+## 8. Decisiones
 
 | id | decisión | por qué |
 |---|---|---|

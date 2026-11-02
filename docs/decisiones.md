@@ -21,8 +21,8 @@ en el servicio que la porta.
 
 **3. Lo común de los studios, una sola vez** (2026-10-06, ola 4; en `core` desde el 2026-10-27). Filesystem Studio
 y Git Studio llevaban copias idénticas del cargador de `.ui`, los temas, el formato, los workers y la consola
-integrada; en la ola 4 pasaron a la carpeta comun/ de gui-suites y el 2026-10-27 a `core/py-common/gui_comun`, que importan los
-tres studios.
+integrada; en la ola 4 pasaron a la carpeta comun/ de gui-suites y el 2026-10-27 al paquete gui_comun de core (py-common), que importan los
+tres studios; desde el 2026-10-31 es el repo propio `../gui-comun`.
 
 **4. Cada studio, un proyecto con su GUI y su lógica** (2026-10-27, pedido del autor del 2026-10-25). Filesystem
 Studio deja `gui-suites` y sus cinco herramientas dejan `scripts-linux`: el repo nuevo une un clon filtrado de cada
@@ -33,3 +33,19 @@ la raíz del repo y no por `SCRIPTS_LINUX`, que sale de `core/env.sh` sin lector
 hardlinks por `FILESYSTEM_STUDIO_DIR`, que entra con ese consumidor. Etiqueta previa en los repos de origen:
 `antes-studios-independientes-2026-10-27`; propuesta en
 `meta/programa/08-mantenimiento/studios-independientes-2026-10-27.md`.
+
+**5. Un espacio de trabajo QML + Kirigami con una carpeta de trabajo y siete herramientas** (2026-11-02;
+`docs/rediseno.md`, fase 5 de la modernización de la familia sobre el diseño que el autor aprobó con el piloto Git
+Studio). La GUI de Widgets (siete páginas con barra lateral y marca, tablero «Inicio» con cifras y mosaicos) se
+reescribe como una sola ventana sobre `GuiComun.VentanaStudio` (`gui-comun` 2.1): la carpeta de trabajo en la barra,
+las herramientas y las favoritas en la navegación, el resultado en el centro (`ArbolDatos`, `TablaDatos` o texto),
+opciones y selección en los detalles, la salida y la actividad abajo. «Usar en…» desaparece porque todas las
+herramientas comparten la carpeta; «Inicio» se reparte entre la barra de estado, la navegación, el panel inferior y
+Reportes. **F5 simula y muestra el plan; Ctrl+Intro aplica tras confirmar con el recuento** (regla 3 del workspace;
+Carpetas creaba de verdad por defecto). El explorador usa un modelo perezoso propio (`os.scandir`): en PySide6
+`QFileSystemModel` vive en QtWidgets y el studio ya no lo importa. Idioma, tema, tamaño de iconos e hilos salen del
+diálogo de preferencias (no hacían nada; las claves quedan en el archivo). El reporte de auditoría de hardlinks se
+genera en una tarea y se guarda en la carpeta de reportes (N-16). Nada cambia en `script_hardlinks-creator` ni en su
+CLI (decisión 2026-10-08: el tema de los 12 sitios). Lo que el marco necesitó (`ArbolDatos`, `CampoRuta`,
+`ModeloTabla`, `ModeloArbol`, anchos de columna recordados) es de `gui-comun` 2.1.0. El studio corre con
+`/usr/bin/python3`: el Qt del sistema es el que trae Kirigami.

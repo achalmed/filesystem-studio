@@ -21,13 +21,15 @@ Suites de esta carpeta (6); índice global en `meta/INDICE_SCRIPTS.md`. Patrón:
 
 ## Qué es
 
-**Filesystem Studio** es una aplicación de escritorio (PySide6) que reúne en siete páginas las herramientas de
-sistema de archivos del autor, más un explorador, un tablero y un historial de reportes. Su lógica vive aquí mismo,
-en cinco herramientas de terminal que siguen funcionando por su cuenta:
+**Filesystem Studio** es una aplicación de escritorio (QML + Kirigami sobre `gui-comun` 2.x, con el Python y el Qt
+del sistema): una carpeta de trabajo y siete herramientas sobre ella (explorar, árbol, extensiones, carpetas en lote,
+detectar y crear hardlinks, reportes) en un espacio de trabajo al estilo de Dolphin (`docs/rediseno.md`, fase 5 de la
+modernización de la familia). Su lógica vive aquí mismo, en cinco herramientas de terminal que siguen funcionando por
+su cuenta:
 
 | carpeta | qué es | simulación |
 |---|---|---|
-| `studio/` | la GUI (`main.py`, paquete `fs_app`); su manual es `studio/README.md` | «Simulación (dry-run)» en Carpetas |
+| `studio/` | la GUI (`main.py`, paquete `fs_app`); su manual es `studio/README.md` | F5 planifica; Aplicar confirma con el recuento; casillas «Simulación» en Carpetas y Crear hardlinks |
 | `script_proyect_tree/` | árbol de un proyecto en txt, md o json (`tree`); el modo «Proyectos» de la GUI lo ejecuta | `--dry-run` |
 | `script_count_files_by_extension/` | recuento de archivos por extensión | solo lee |
 | `script_create_folders_batch/` | carpetas en lote desde una lista | `-d` |
@@ -38,8 +40,9 @@ en cinco herramientas de terminal que siguen funcionando por su cuenta:
 `FILESYSTEM_STUDIO_DIR` de `core/env.sh`) para compartir el tema de los 12 sitios por hardlinks (decisión del autor del
 2026-10-08). Un cambio en su CLI se prueba allí antes de confirmarlo.
 
-Lo común de los studios (workers, consola, tema, ajustes, cargador de `.ui`, rutas por `core/env.sh`) no se copia: es
-el paquete `gui_comun` de `core/py-common/`, que el paquete `fs_app` encuentra subiendo carpetas hasta `core/`.
+Lo común de los studios (la ventana de trabajo y sus paneles, las acciones, las tareas, la consola, los modelos, las
+rutas por `core/env.py`) no se copia: es el paquete `gui_comun` del repo `gui-comun` (instalado o encontrado subiendo
+carpetas), que aquí aportó en 2.1.0 el árbol `ArbolDatos` y el campo `CampoRuta`.
 
 Nació el 2026-10-27 de la carpeta filesystem/ de gui-suites (la GUI) y de `scripts-linux` (las cinco herramientas), cada parte
 con su historia (`docs/decisiones.md` §4). Es **privado y sin remoto** hasta que el autor decida publicarlo; su copia
@@ -48,8 +51,8 @@ es la del workspace (bundles de `meta/respaldos`).
 ## Uso
 
 ```bash
-pip install -r requirements.txt
-python3 studio/main.py                                        # la GUI; --smoke la abre y la cierra
+/usr/bin/python3 studio/main.py                               # la GUI (el Python del sistema, con Kirigami); --smoke la abre y la cierra
+./install.sh                                                  # el acceso directo del menú de aplicaciones (-n simula)
 script_proyect_tree/main.sh --dry-run -t <carpeta> -f md
 script_count_files_by_extension/main.sh <carpeta>
 script_create_folders_batch/main.sh -d -f lista.txt -p <base>
@@ -62,11 +65,11 @@ tests/run.sh                                                  # pruebas (GUI sin
 
 | carpeta / archivo | qué es | dueño / generador |
 |---|---|---|
-| `studio/` | Filesystem Studio: `main.py`, `fs_app/`, `resources/`, `studio/tools/build_resources.sh`, `suite.yml`, README | a mano; `reports/` ignorado |
+| `studio/` | Filesystem Studio: `main.py`, `capturar.py`, `fs_app/` (aplicación, controladores, modelos, servicios, QML, recursos), `suite.yml`, README | a mano; `reports/` ignorado |
 | `script_*/` | las cinco suites de terminal (patrón `main` + `config` + `lib`, `suite.yml`, README) | a mano; `archivos.txt`, `reports/` y `estructura.txt` ignorados |
-| `tests/` | pytest: la GUI sin pantalla, cada herramienta en simulación y las exclusiones del creador de hardlinks | a mano |
-| `docs/decisiones.md` | por qué el repo es así | a mano |
-| `requirements.txt` | PySide6 y openpyxl | a mano |
+| `tests/` | pytest: modelos y controladores sobre carpetas temporales, cada QML y `--smoke` con `/usr/bin/python3`, cada herramienta en simulación y las exclusiones del creador de hardlinks | a mano |
+| `docs/decisiones.md` · `docs/rediseno.md` · `docs/figuras/` | por qué el repo es así; el diseño del espacio de trabajo y sus capturas reales | a mano; `docs/README.md` por `core/docs.py indice` |
+| `requirements.txt` | solo dice que el studio corre con los paquetes de apt del sistema (nada de pip) | a mano |
 
 ## Límite honesto
 
