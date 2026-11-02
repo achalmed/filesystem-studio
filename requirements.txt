@@ -1,4 +1,3 @@
-# requirements.txt — dependencias de Filesystem Studio (PySide6/Qt6). Las cinco herramientas de terminal solo necesitan bash, python3 y tree.
-PySide6==6.9.2
-# exportación a Excel (Estadísticas y Reportes)
-openpyxl==3.1.5
+# requirements.txt — Filesystem Studio corre con el Python del sistema (/usr/bin/python3) y sus paquetes de apt:
+# python3-pyside6.* (6.10.2, el Qt de Kirigami) y qml6-module-org-kde-kirigami; nada de pip. Las cinco herramientas de
+# terminal solo necesitan bash, python3 y tree. Opcional, para exportar Extensiones a Excel: apt install python3-openpyxl.

@@ -2,14 +2,15 @@
 tipo: readme
 estado: activo
 ---
-# studio/ — Filesystem Studio, GUI PySide6 de las cinco herramientas de sistema de archivos de este repo
+# studio/ — Filesystem Studio, la aplicación de escritorio (QML + Kirigami sobre `gui-comun` 2.x)
+
 <!-- suite:inicio -->
 **Suite `filesystem_studio`** · objetivo *sistema* · estado *activo* · python · interfaz gui
 
-Aplicación de escritorio (PySide6) que reúne las herramientas de sistema de archivos: explorador, árbol de proyectos, estadísticas, creación de carpetas, hard links y reportes.
+Aplicación de escritorio (QML + Kirigami sobre gui-comun) con una carpeta de trabajo y siete herramientas: explorar, árbol, extensiones, carpetas en lote, detectar y crear hardlinks, reportes.
 
 - Escribe en: archivos · simula por defecto: no
-- Depende de: PySide6
+- Depende de: python3-pyside6 (sistema), qml6-module-org-kde-kirigami, tree
 
 Comandos:
 
@@ -18,126 +19,85 @@ main.py
 main.py --smoke
 ```
 
-<sub>Bloque generado desde `suite.yml` por `core/suites.py generar` (2026-10-04); no se edita a mano.</sub>
+<sub>Bloque generado desde `suite.yml` por `core/suites.py generar` (2026-11-01); no se edita a mano.</sub>
 <!-- suite:fin -->
 
 ## Qué es
 
-Aplicación de escritorio (PySide6 / Qt6) que reúne en siete páginas las cinco herramientas de sistema de archivos
-de este repo (suites de primer nivel, junto a `studio/`, que encuentra por la raíz del repo), más un explorador, un tablero y un historial de reportes. No renombra ni limpia archivos: explora,
-cuenta extensiones, genera árboles, crea carpetas en lote y detecta o crea hardlinks.
+Un espacio de trabajo al estilo de Dolphin o Kate: **una carpeta de trabajo** (la de la barra de herramientas) y
+**siete herramientas** sobre ella, que se eligen en el panel de navegación (Ctrl+1 … Ctrl+7): Explorar, Árbol,
+Extensiones, Carpetas en lote, Detectar hardlinks, Crear hardlinks y Reportes. Cada una muestra su resultado en el
+centro (un árbol, una tabla o el texto generado), sus opciones y lo seleccionado en el panel de detalles, y su salida
+en el panel inferior. Diseño en `../docs/rediseno.md` (2026-11-02), el aprobado para la familia con el piloto Git
+Studio (`~/Documents/gui-comun/docs/arquitectura-qml-kirigami.md`). Sin nombre ni logotipo dentro de la ventana; sin
+colores propios: el esquema, las fuentes y los iconos son los del escritorio.
 
-Qué escribe y dónde:
+![Filesystem Studio en Lliphi Oscuro](../docs/figuras/filesystem-studio-oscuro.png)
 
-- **Reportes y exportaciones** (árboles, estadísticas, hardlinks): por defecto en `reports/` dentro de esta carpeta
-  (preferencia «carpeta de reportes»); `reports/` no se versiona. Si la preferencia guardada apunta todavía a la
-  carpeta de antes de la ola 4 (`scripts-linux/scripts_filesystem_studio/reports`), cámbiela en Preferencias.
-- **Preferencias, historial de operaciones y reportes, y el diario de deshacer de Carpetas**: en `~/.config/`
-  (QSettings), no en el repositorio.
-- **Carpetas** y **hardlinks** en el directorio que se elija, solo al pulsar la acción correspondiente.
+| región | qué hay |
+|---|---|
+| menú | Archivo · Editar · Ver · Herramienta · Ajustes · Ayuda: todas las órdenes con sus atajos |
+| barra | Ejecutar (F5: lo que la herramienta activa lee o planifica) · Aplicar (Ctrl+Intro: lo que escribe, tras confirmar con el recuento) · Exportar… (Ctrl+E) · la carpeta de trabajo (Intro, Elegir…, Subir) · filtro (Ctrl+F) · paneles (F9 · F11 · F4) |
+| navegación (F9) | las siete herramientas y las carpetas favoritas (un clic cambia la carpeta de trabajo; Ctrl+D añade o quita la actual) |
+| centro | Explorar: árbol perezoso de la carpeta (Nombre, Tamaño, Tipo, Modificado; Alt+. muestra ocultos) · Árbol: el documento de `tree` · Extensiones: tabla ordenable y filtrable · Carpetas: el plan (se creará · ya existe · rechazada) · Detectar: conjuntos por inodo · Crear: grupos por SHA-256 con fuente, ya enlazados y candidatos · Reportes: todo lo generado |
+| detalles (F11) | Opciones de la herramienta (profundidad, formato, exclusiones, mínimo de enlaces, nombre exacto, simulación…) · Selección (propiedades del archivo, la extensión, el conjunto, el reporte y su contenido) · Distribución (las diez extensiones más frecuentes) · Proyectos (el backend `script_proyect_tree`) |
+| panel inferior (F4) | Salida (las órdenes y lo que escribe cada herramienta, íntegro) · Registro · Actividad (el historial persistente de operaciones) |
+| barra de estado | carpeta · elementos · espacio libre de la partición · tarea en curso con progreso y cancelar · el resumen de la herramienta |
+| paleta (Ctrl+Alt+I · Ctrl+K) | cualquier orden, «Ir a <herramienta>» o «Carpeta favorita: <nombre>» |
 
-Simulación: la página **Carpetas** **no** simula por defecto (la casilla «Simulación (dry-run)» viene desmarcada);
-«Vista previa» solo planifica. El modo «Proyectos» de **Árbol** sí trae marcada la simulación. **Hardlinks → Crear**
-trabaja en dos fases: planificar (no toca nada) y aplicar.
+Regla de todo lo que escribe: **F5 simula y muestra el plan; Ctrl+Intro aplica tras un diálogo con el recuento**;
+las casillas «Simulación» de Carpetas y de Crear hardlinks hacen que Aplicar también solo simule. Carpetas conserva
+«Deshacer la última creación» (Ctrl+Z; solo las carpetas que siguen vacías). La creación de hardlinks usa el enlace
+atómico de `../script_hardlinks-creator/lib/` (intacto: lo usa el hub para el tema de los 12 sitios).
+
+Qué escribe y dónde: los árboles (`estructura.<fmt>`) en la carpeta de trabajo (Aplicar) o donde se elija
+(Exportar…); las exportaciones y los reportes en la carpeta de reportes (por omisión `reports/`, ignorada por git);
+las preferencias, el historial y el diario de deshacer en `~/.config/` (QSettings, las mismas claves que 1.x);
+carpetas y hardlinks, en la carpeta de trabajo y solo al aplicar.
 
 ## Uso
 
 ```bash
-python3 studio/main.py               # desde filesystem-studio/: abre la aplicación
-python3 studio/main.py --smoke        # construye la interfaz y sale (prueba de humo)
-filesystem/tools/build_resources.sh   # opcional: compila resources/resources.qrc a resources_rc.py
+/usr/bin/python3 studio/main.py            # desde ~/Documents/filesystem-studio; --smoke la abre y la cierra
+./install.sh                               # el acceso directo en el menú de aplicaciones (-n simula; --quitar)
+tests/run.sh                               # pruebas (sin pantalla, carpetas temporales)
+/usr/bin/python3 studio/capturar.py salida.png --herramienta detectar --carpeta ~/Documents/web   # una captura con datos reales
 ```
 
-La ventana sigue el diseño común de los studios (`gui-comun` (paquete `gui_comun`), decisiones §2.11 de `core`): barra lateral
-con la marca, plegable a solo iconos; tema claro, oscuro o el del sistema; la consola, oculta hasta que se pide, y un
-aviso en la esquina cuando una tarea termina o falla.
-
-| atajo | qué hace |
-|---|---|
-| Ctrl+K | paleta de comandos: escribir el nombre de una página o una acción y pulsar Intro |
-| Ctrl+1 … Ctrl+9 | ir a la página de ese número de la barra lateral |
-| Ctrl+J | mostrar u ocultar la consola (también el botón «Consola» de la barra de estado) |
-| Ctrl+B | plegar o desplegar la barra lateral |
-| Ctrl+Mayús+L | pasar de tema claro a oscuro y al revés |
-| Ctrl+, | preferencias |
-
-No hay más opciones de línea de órdenes; todo se configura en Archivo → Preferencias.
-
-| página | backend que lanza o porta | qué hace |
-|---|---|---|
-| Dashboard | — | operaciones recientes, favoritas, últimos reportes, espacio en disco, accesos directos |
-| Explorador | — | navegación, propiedades, copiar rutas, abrir con el gestor de archivos, «Usar en…» (envía la carpeta a otra página) |
-| Árbol | `../script_proyect_tree` | vista previa y exportación txt, md o json con `tree`; el modo «Proyectos» ejecuta su `../script_proyect_tree/main.sh` |
-| Estadísticas | `../script_count_files_by_extension` | escaneo recursivo, tabla ordenable y filtrable, gráfico de pastel (QtCharts), exportación CSV, Markdown o Excel |
-| Carpetas | `../script_create_folders_batch` | lista manual o importada (TXT, CSV, Markdown), vista previa, simulación, deshacer |
-| Hardlinks | `../script_hardlinks-detector` y `../script_hardlinks-creator` | pestañas Detectar, Crear y Reportes; la creación usa el enlace atómico del creador |
-| Reportes | — | historial de todo lo generado; abre el archivo o su carpeta |
-
-La **Consola** es un panel inferior acoplable (Ver → Consola): muestra el comando, la salida de los procesos,
-el progreso y un botón Cancelar.
-
-Preferencias (Archivo → Preferencias): rutas favoritas (por defecto, la raíz del espacio de trabajo), exclusiones
-comunes a todas las páginas, profundidad (6), formato de exportación (csv), idioma, tema (oscuro, claro o sistema),
-tamaño de iconos, hilos, carpeta de reportes y carpeta temporal.
-
-Requisitos: Python 3.10 o superior, `PySide6>=6.5` (QtCharts viene en PySide6-Addons), `openpyxl` solo para exportar a
-Excel (`../requirements.txt`), el binario `tree` para la página Árbol, `xdg-open` para abrir archivos y carpetas, y
-`pyside6-rcc` solo si se compilan los recursos.
+Requisitos: el Python y el Qt del sistema (Kubuntu 26.04): `python3-pyside6.qtquick`, `python3-pyside6.qtquickcontrols2`,
+`qml6-module-org-kde-kirigami`, `qml6-module-org-kde-kirigamiaddons-formcard`, `qml6-module-org-kde-desktop`,
+`qml6-module-org-kde-syntaxhighlighting`, `qml6-module-qtquick-dialogs`; `gui-comun` 2.1 (en `~/Documents/gui-comun` o
+por pip); el binario `tree` para Árbol; `xdg-open`; `python3-openpyxl` solo para exportar Extensiones a Excel. El
+PySide6 de pip no carga Kirigami.
 
 ## Estructura
 
-| archivo | qué hace |
+| carpeta / archivo | qué es |
 |---|---|
-| `main.py` | crea la QApplication, aplica el tema guardado y abre la ventana; `--smoke` |
-| `fs_app/main_window.py` | carga `fs_app/ui/mainwindow.ui`, arma la barra lateral con las siete páginas, acopla la Consola y guarda los workers vivos |
-| `fs_app/context.py` | contexto que reciben los controllers: preferencias, historial, consola, workers, navegación |
-| `fs_app/ui/*.ui` | vistas de Qt Designer, cargadas en tiempo de ejecución con QUiLoader |
-| `fs_app/controllers/dashboard_controller.py` | página Dashboard → `history_service`, `settings_service` |
-| `fs_app/controllers/explorer_controller.py` | página Explorador (propiedades en `fs_app/dialogs/properties_dialog.py`) |
-| `fs_app/controllers/tree_controller.py` | página Árbol → `tree_service` |
-| `fs_app/controllers/stats_controller.py` | página Estadísticas → `scanner_service`, `export_service` |
-| `fs_app/controllers/folders_controller.py` | página Carpetas → `folder_service`, diario de deshacer en `history_service` |
-| `fs_app/controllers/hardlinks_controller.py` | página Hardlinks → `hardlink_service`, `export_service` |
-| `fs_app/controllers/reports_controller.py` | página Reportes → `history_service` |
-| `fs_app/controllers/base.py` | base común de los controllers (diálogos de archivo, listas separadas por comas) |
-| `fs_app/services/tree_service.py` | construye la orden de `tree` y la del `main.sh` de `script_proyect_tree` |
-| `fs_app/services/scanner_service.py` | conteo de extensiones (port de `script_count_files_by_extension`) |
-| `fs_app/services/folder_service.py` | creación de carpetas (port de `script_create_folders_batch`) e importación TXT/CSV/Markdown; deshacer con `rmdir` solo de carpetas vacías |
-| `fs_app/services/hardlink_service.py` | detección nativa, plan y aplicación; importa `../script_hardlinks-creator/lib/`; reporte Markdown |
-| `fs_app/services/export_service.py` | guardado en texto, JSON, CSV, Markdown, HTML, PDF y Excel |
-| `fs_app/services/settings_service.py` | QSettings tipado y exclusiones por defecto, sobre `gui-comun/gui_comun/ajustes.py` |
-| `gui-comun/gui_comun/history_service.py` | historial de operaciones y reportes, diario de deshacer |
-| `fs_app/models/extension_model.py` | modelo de tabla de extensiones |
-| `gui-comun/gui_comun/workers/function_worker.py`, `gui-comun/gui_comun/workers/process_worker.py` | QThread para funciones y procesos, con progreso y cancelación |
-| `gui-comun/gui_comun/widgets/console_dock.py` | la Consola |
-| `fs_app/dialogs/preferences_dialog.py` | Preferencias |
-| `studio/fs_app/utils/` | rutas (`fs_app/utils/paths.py`: los backends por la raíz del repo, `DOCS_ROOT` por `gui_comun.rutas`), iconos, tema (acento verde) y cargador de `.ui` (fachadas de `gui_comun`) |
-| `gui-comun/gui_comun/format.py` | formato de fechas, tamaños y duraciones |
-| `resources/` | iconos SVG (se repintan con el tema) y `resources/resources.qrc`; el tema lo genera `gui_comun.diseno` |
-| `tools/build_resources.sh` | compila el `.qrc` (opcional: sin él los SVG se leen del disco) |
-| backends | las cinco herramientas de terminal son suites de primer nivel de este repo (`../script_*`), cada una con su README; las localiza `fs_app/utils/paths.py` |
+| `main.py` | entrada, sin lógica; `/usr/bin/python3` |
+| `capturar.py` | una captura real para la documentación (esquema, carpeta, herramienta, paleta) sin tocar las preferencias |
+| `fs_app/aplicacion.py` | arma la aplicación: servicios, controladores, el registro de acciones (menú, barra, atajos, paleta; Ejecutar y Aplicar cambian con la herramienta) y carga `fs_app/qml/Main.qml` |
+| `fs_app/controladores/` | `espacio` (carpeta de trabajo, herramienta activa, favoritas, actividad, resumen), `explorador`, `arbol`, `extensiones`, `carpetas`, `hardlinks` (detectar y crear), `reportes`, `ajustes`: los QObject que QML ve como `studio.<nombre>` |
+| `fs_app/modelos/carpeta.py` | el explorador: un `ModeloArbol` perezoso (`os.scandir`, tipo e icono por `QMimeDatabase`), sin QtWidgets |
+| `fs_app/services/` | la lógica, sin Qt salvo `export_service` (QtGui): árbol (`tree`), escaneo de extensiones, carpetas, hardlinks (importa `../script_hardlinks-creator/lib/`), exportación, preferencias, y `info_service` (listar, propiedades, espacio) |
+| `fs_app/qml/Main.qml` · `componentes/` | la ventana (`GuiComun.VentanaStudio`) y sus ranuras; las opciones y la selección de cada herramienta, la vista de texto, la actividad, el diálogo de ajustes |
+| `fs_app/recursos/marca.svg` | el icono del lanzador (lo único con el acento del studio) |
+| `fs_app/utils/paths.py` | rutas canónicas: los backends por la raíz del repo, `DOCS_ROOT` por `gui_comun.rutas` |
+| `reports/` | reportes y exportaciones por omisión (ignorado por git) |
 
-Backends: `script_count_files_by_extension` ·
-`script_create_folders_batch` ·
-`script_hardlinks-creator` ·
-`script_hardlinks-detector` ·
-`script_proyect_tree`.
+Backends (suites de primer nivel de este repo, cada una con su README): `../script_proyect_tree` ·
+`../script_count_files_by_extension` · `../script_create_folders_batch` · `../script_hardlinks-creator` ·
+`../script_hardlinks-detector`.
 
 ## Límite honesto
 
-- **La regla de la UI se cumple a medias.** Las escrituras pasan por `studio/fs_app/services/` y las operaciones largas por
-  workers con progreso y cancelación, pero varios controllers abren archivos y carpetas con `xdg-open`, consultan el
-  disco (existencia de rutas, espacio libre con `shutil.disk_usage`) y el reporte de auditoría de la página Hardlinks se
-  genera y se guarda en el hilo de la interfaz (ver `../estado.md` §Por hacer).
-- **La preferencia «hilos» se guarda y nada la usa** (ver `../estado.md` §Por hacer).
-- **Carpetas crea de verdad por defecto**: marque «Simulación (dry-run)» antes de «Crear carpetas» si solo quiere ver el
-  resultado. Deshacer borra solo las carpetas vacías de la última creación.
-- **El modo «Proyectos» de Árbol** ofrece los grupos del backend (`all`, `pub`, `scripts`, `campustex`, `website`,
-  `extra`); `pub` y `campustex` hoy no encuentran nada (ver `../script_proyect_tree/README.md`).
-- **No es la fuente de verdad de sus backends**: importa `../script_hardlinks-creator/lib/`, ejecuta
-  `../script_proyect_tree/main.sh` y porta el resto a `studio/fs_app/services/`; un cambio de comportamiento se hace en los dos sitios
-  (`../docs/decisiones.md` §1).
-- **Las traducciones no existen**: el selector de idioma guarda la preferencia y la interfaz es en español.
-- **La prueba automática solo abre la ventana** (`tests/run.sh -k studio`, sin pantalla) y comprueba que los
-  backends existen; el resto es usar la aplicación. Solo probada en
-  Linux (depende de `xdg-open`).
+- **La GUI porta, no envuelve** (`../docs/decisiones.md` §1), salvo la creación de hardlinks (importa el `lib/` del
+  creador) y el modo Proyectos de Árbol (ejecuta `../script_proyect_tree/main.sh`): un cambio de comportamiento se
+  hace en la herramienta y en el servicio que la porta.
+- **Exportar a Excel** necesita `openpyxl` en el Python del sistema (`apt install python3-openpyxl`); sin él, el
+  mensaje lo dice y CSV y Markdown siguen disponibles.
+- **El modo Proyectos** ofrece los grupos del backend (`all`, `pub`, `scripts`, `campustex`, `website`, `extra`);
+  `pub` y `campustex` hoy no encuentran nada (`../script_proyect_tree/README.md`).
+- **El árbol no se ordena por cabecera** (la tabla sí): `ArbolDatos` lo hará cuando un studio lo pida.
+- **Las traducciones no existen**: la interfaz es en español; las de Qt y Kirigami se cargan del sistema.
+- Solo probado en Linux (Kubuntu 26.04, Plasma 6.6, Wayland; depende de `xdg-open` y `konsole`).

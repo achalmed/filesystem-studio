@@ -1,16 +1,18 @@
-# studio/suite.yml — suite filesystem_studio: Aplicación de escritorio (PySide6) que reúne las herramientas de sistema de archivos: explorador, árbol de proyectos, estadísticas, creación de carpetas, hard links y reportes.
+# studio/suite.yml — suite filesystem_studio: Aplicación de escritorio (QML + Kirigami sobre gui-comun) con una carpeta de trabajo y siete herramientas: explorar, árbol, extensiones, carpetas en lote, detectar y crear hardlinks, reportes.
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: filesystem_studio
 objetivo: sistema
-resumen: 'Aplicación de escritorio (PySide6) que reúne las herramientas de sistema de archivos: explorador, árbol de proyectos, estadísticas, creación de carpetas, hard links y reportes.'
+resumen: 'Aplicación de escritorio (QML + Kirigami sobre gui-comun) con una carpeta de trabajo y siete herramientas: explorar, árbol, extensiones, carpetas en lote, detectar y crear hardlinks, reportes.'
 escribe_en:
 - archivos
 simula_por_defecto: false
-pruebas: tests/run.sh -k studio   # desde la raíz del repo: abre la ventana sin pantalla y encuentra sus backends en el repo (sesión 9, 2026-10-27)
+pruebas: tests/run.sh -k studio   # desde la raíz del repo: abre la ventana sin pantalla con /usr/bin/python3 y encuentra sus backends en el repo
 comandos:
-- main.py
+- main.py             # ejecutable; su intérprete es /usr/bin/python3 (el Qt del sistema, con Kirigami)
 - main.py --smoke
 estado: activo
 interfaz: gui
 depende_de:
-- PySide6
+- python3-pyside6 (sistema)
+- qml6-module-org-kde-kirigami
+- tree
