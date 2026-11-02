@@ -1,6 +1,6 @@
 ---
 tipo: doc
-estado: borrador
+estado: hecho
 forma: explicacion
 titulo: "Rediseño de Filesystem Studio como espacio de trabajo: auditoría de la GUI de Widgets, arquitectura de información, distribución de la ventana, componentes y decisiones"
 creado: 2026-11-02
@@ -12,8 +12,8 @@ Studio es el primero que sigue al piloto Git Studio, cuyo lenguaje visual y arqu
 (`git-studio/docs/rediseno.md` §2, §4, §6, §8) el autor aprobó el 2026-11-01 «para todos los programas de la
 familia». Este documento aplica ese diseño a este studio: primero la auditoría de lo que hay (§1), después las ocho
 preguntas de producto (§2), la arquitectura de información (§3), la ventana (§4), lo construido (§5), los componentes
-(§6), lo que el marco necesitó (§7) y las decisiones (§8). **Está construido** (rama `wip/2026-11-02-qml`, 2026-11-02): las capturas de
-§5 son reales; pasa a `hecho` con la validación P3 del autor (`../estado.md`).
+(§6), lo que el marco necesitó (§7) y las decisiones (§8). **Está construido y el autor lo dio por bueno** (P3, 2026-11-02; rama `wip/2026-11-02-qml` fusionada en `main`): las
+capturas de §5 son reales.
 
 ![Filesystem Studio en Lliphi Oscuro: Detectar hardlinks sobre web](figuras/filesystem-studio-oscuro.png)
 

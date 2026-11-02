@@ -12,7 +12,8 @@ Lo primero que se lee y lo último que se escribe en cada sesión (regla 10 de l
 
 | fecha | qué | dónde se ve |
 |---|---|---|
-| 2026-11-02 | **Fase 5, Filesystem Studio en QML + Kirigami** sobre `gui-comun` 2.1 (rama `wip/2026-11-02-qml`, sin fusionar: la valida el autor): `docs/rediseno.md` (auditoría de la GUI de Widgets, las ocho preguntas, la arquitectura de información, decisiones F1–F8); `studio/` reescrito como un espacio de trabajo con una carpeta de trabajo y siete herramientas (Explorar con árbol perezoso, Árbol, Extensiones con distribución, Carpetas en lote con plan, confirmación y deshacer, Detectar y Crear hardlinks con plan y confirmación, Reportes con vista previa y conversión a HTML/PDF), `main.py` sin lógica, `aplicacion.py` con el registro de acciones (Ejecutar F5 simula o lee, Aplicar Ctrl+Intro escribe tras confirmar), ocho controladores, `services/` intactos más `info_service`; corre con `/usr/bin/python3`; 39 pruebas (`tests/run.sh`); capturas reales en Lliphi Oscuro, Claro y la paleta; `CLAUDE.md`, READMEs y `docs/decisiones.md` §5 al día; `gui-comun` ganó 2.1.0 (`ArbolDatos`, `CampoRuta`, `ModeloTabla`, `ModeloArbol`, anchos recordados, cuatro correcciones) | `docs/figuras/filesystem-studio-{oscuro,claro,paleta}.png`; `studio/README.md`; `/usr/bin/python3 studio/main.py` |
+| 2026-11-02 | El autor dio por buena la fase 5 (P3): `wip/2026-11-02-qml` fusionada en `main` y retirada; `gui-comun` 2.1.0 en su remoto; `docs/rediseno.md` a `hecho` | `git log` |
+| 2026-11-02 | **Fase 5, Filesystem Studio en QML + Kirigami** sobre `gui-comun` 2.1: `docs/rediseno.md` (auditoría de la GUI de Widgets, las ocho preguntas, la arquitectura de información, decisiones F1–F8); `studio/` reescrito como un espacio de trabajo con una carpeta de trabajo y siete herramientas (Explorar con árbol perezoso, Árbol, Extensiones con distribución, Carpetas en lote con plan, confirmación y deshacer, Detectar y Crear hardlinks con plan y confirmación, Reportes con vista previa y conversión a HTML/PDF), `main.py` sin lógica, `aplicacion.py` con el registro de acciones (Ejecutar F5 simula o lee, Aplicar Ctrl+Intro escribe tras confirmar), ocho controladores, `services/` intactos más `info_service`; corre con `/usr/bin/python3`; 39 pruebas (`tests/run.sh`); capturas reales en Lliphi Oscuro, Claro y la paleta; `CLAUDE.md`, READMEs y `docs/decisiones.md` §5 al día; `gui-comun` ganó 2.1.0 (`ArbolDatos`, `CampoRuta`, `ModeloTabla`, `ModeloArbol`, anchos recordados, cuatro correcciones) | `docs/figuras/filesystem-studio-{oscuro,claro,paleta}.png`; `studio/README.md`; `/usr/bin/python3 studio/main.py` |
 | 2026-10-31 | **Interfaz renovada** con el diseño común de `gui_comun` (acento verde): barra lateral plegable con marca, paleta Ctrl+K, avisos, consola oculta que avisa al terminar, portada «Inicio» con cifras y mosaicos, gráfico de extensiones propio (sin QtCharts); las hojas `.qss`, retiradas | `studio/README.md` §Uso; `python3 -m pytest -q tests` |
 | 2026-10-27 | nace el repo (sesión 9 de la cola de la auditoría posterior): la GUI de la carpeta filesystem/ de gui-suites y las cinco herramientas de `scripts-linux`, cada una con su historia; lo común, en `core/py-common/gui_comun`; `sync-theme-pubs.sh` del hub usa el creador de hardlinks desde aquí | `docs/decisiones.md` §4; `meta/programa/08-mantenimiento/studios-independientes-2026-10-27.md`; `tests/run.sh` (10 y 1 `xfail`) |
 
@@ -22,12 +23,6 @@ nada en curso
 
 ## Por hacer
 
-- 2026-11-02 · dueño: **el autor** · **P3, validar el studio** en la sesión real (`/usr/bin/python3 ~/Documents/filesystem-studio/studio/main.py`,
-  rama `wip/2026-11-02-qml`): rendimiento (medirlo sobre `web`: Extensiones y Detectar hardlinks con F5; el recuento lo da la barra de estado),
-  teclado (Tab entre paneles, ↑ ↓ ← → en los árboles, Intro, F5, Ctrl+Intro, Ctrl+1 … Ctrl+7, Alt+↑), Wayland, la
-  ventana estrecha (navegación plegada, detalles como hoja), el diálogo de confirmación de Aplicar y el deshacer de
-  Carpetas. Si vale, el director fusiona `wip/2026-11-02-qml` en `main` aquí y empuja `gui-comun` 2.1.0 (rama y
-  etiqueta `v2.1.0`, hoy solo locales) al remoto público. `docs/rediseno.md` pasa entonces a `hecho`.
 - 2026-11-02 · dueño: director · lo que quedó fuera: el árbol de Explorar, Detectar y Crear no se ordena por cabecera
   (`ArbolDatos` lo tendrá con `KSortFilterProxyModel` cuando un studio lo pida); «Configurar atajos de teclado…» y
   «Configurar barras de herramientas…» no existen (como en el piloto); el modo Proyectos de Árbol no tiene diálogo
