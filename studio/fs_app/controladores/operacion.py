@@ -1,9 +1,11 @@
 """fs_app/controladores/operacion.py — una escritura en seis pasos visibles (reingeniería 2026-11-02), sobre
 `services/pasos.py`: 1 Plan · 2 Afectados · 3 Conflictos · 4 Ejecutar · 5 Verificar · 6 Informe.
 
-Tres operaciones: crear carpetas en lote (con importar una lista y deshacer: borra las creadas si siguen vacías),
-enlazar con hardlinks las copias idénticas de un nombre (la herramienta del tema de los sitios) y unir con hardlinks
-los duplicados por contenido elegidos en el laboratorio. Planificar es lectura; ejecutar es una escritura que la ventana
+Seis operaciones: crear carpetas en lote (con importar una lista y deshacer: borra las creadas si siguen vacías),
+enlazar con hardlinks las copias idénticas de un nombre (la herramienta del tema de los sitios), unir con hardlinks
+los duplicados por contenido elegidos en el laboratorio y, desde el 2026-11-03, quitar duplicados mandando las copias
+sobrantes a la papelera (una eliminación: se confirma como tal), renombrar en lote con una expresión regular y una
+numeración y mover en lote a otra carpeta (los dos últimos se deshacen). Planificar es lectura; ejecutar es una escritura que la ventana
 confirma antes, con sus consecuencias, y que se verifica después aparte del éxito; el informe queda en los reportes.
 """
 
@@ -14,9 +16,13 @@ import os
 from gui_comun.modelos import ModeloLista
 from gui_comun.qt import QObject, Property, Signal, Slot
 
+from gui_comun.pasos import PASOS
+
 from fs_app.services import export_service, folder_service, pasos
 
-PASOS = ("Plan", "Afectados", "Conflictos", "Ejecutar", "Verificar", "Informe")
+# el estado de la operación de cada tipo (gui_comun.acciones.OPERACIONES): lo que dice la confirmación
+ESTADO = {"carpetas": "escritura", "hardlinks": "escritura", "unir": "escritura", "papelera": "eliminacion",
+          "renombrar": "escritura", "mover": "escritura"}
 
 
 class Operacion(QObject):
@@ -36,6 +42,8 @@ class Operacion(QObject):
         self._informe = ""
         self._ruta_informe = ""
         self._deshacer: list[str] = []
+        self._deshacer_pares: list[tuple[str, str]] = []
+        self._buscar, self._reemplazo, self._filtro, self._recursivo, self._destino = "", "", "*", False, ""
         self._lista = ""
         self._nombre = ""
         self._exclusiones = ", ".join(settings.exclude_dirs())
@@ -72,7 +80,17 @@ class Operacion(QObject):
 
     @Property(bool, notify=cambiada)
     def puedeEjecutar(self) -> bool:
-        return self._plan is not None and self._paso < 4 and bool(self._plan.afectados) and not self.tareas.activa
+        return (self._plan is not None and self._paso < 4 and bool(self._plan.afectados) and not self._plan.bloqueado
+                and not self.tareas.activa)
+
+    @Property(bool, notify=cambiada)
+    def bloqueado(self) -> bool:
+        return bool(self._plan and self._plan.bloqueado)
+
+    @Property(str, notify=cambiada)
+    def estadoOperacion(self) -> str:
+        """escritura · eliminacion: lo que la confirmación nombra (quitar duplicados es una eliminación)."""
+        return ESTADO.get(self._plan.tipo, "escritura") if self._plan else "escritura"
 
     @Property("QVariantMap", notify=cambiada)
     def resultado(self) -> dict:
@@ -91,7 +109,11 @@ class Operacion(QObject):
 
     @Property(bool, notify=cambiada)
     def hayDeshacer(self) -> bool:
-        return bool(self._deshacer)
+        return bool(self._deshacer) or bool(self._deshacer_pares)
+
+    @Property(str, notify=cambiada)
+    def textoDeshacer(self) -> str:
+        return "Deshacer el renombrado o el movimiento…" if self._deshacer_pares else "Deshacer la creación…"
 
     @Slot(result=str)
     def consecuencias(self) -> str:
@@ -99,13 +121,20 @@ class Operacion(QObject):
         p = self._plan
         if p is None:
             return ""
-        verbo = {"carpetas": "Se crearán", "hardlinks": "Se convertirán en hardlinks", "unir": "Se convertirán en hardlinks"}[p.tipo]
+        verbo = {"carpetas": "Se crearán", "hardlinks": "Se convertirán en hardlinks", "unir": "Se convertirán en hardlinks",
+                 "papelera": "Irán a la papelera", "renombrar": "Se renombrarán", "mover": "Se moverán"}[p.tipo]
         texto = f"{verbo} {len(p.afectados)} elemento(s) en {p.carpeta}."
         if p.conflictos:
             texto += f" {len(p.conflictos)} se omiten (paso 3)."
-        if p.tipo != "carpetas":
+        if p.tipo in ("hardlinks", "unir"):
             texto += (" Un hardlink comparte los datos con su fuente: el contenido no cambia, pero desde ahora editar uno edita "
                       "todos. Se deshace copiando el archivo de nuevo.")
+        elif p.tipo == "papelera":
+            liberados = sum(os.path.getsize(r) for r, _c in p.interno if os.path.isfile(r))
+            texto += (f" Se liberan unos {pasos.format_size(liberados)} cuando se vacíe la papelera; mientras tanto se "
+                      "recuperan desde ella (Dolphin › Papelera). En cada grupo se conserva una copia.")
+        elif p.tipo in ("renombrar", "mover"):
+            texto += " Se pueden deshacer mientras los nombres de antes sigan libres."
         else:
             texto += " Se pueden deshacer mientras sigan vacías."
         return texto
@@ -200,6 +229,55 @@ class Operacion(QObject):
         self._poner(pasos.planificar_union(self.lab._dup_carpeta or self.espacio.carpeta, grupos))
         return ""
 
+    @Slot("QVariantList", result=str)
+    def planificarPapelera(self, indices) -> str:
+        """Quitar los duplicados de los grupos del laboratorio (todos, o los de esos índices) mandando a la papelera las
+        copias sobrantes; en cada grupo se conserva la de ruta más corta."""
+        grupos = self.lab.grupos_para_papelera([int(i) for i in (indices or [])])
+        if not grupos:
+            return "Busque primero los duplicados (y elija un grupo, o se quitan los de todos)."
+        self._poner(pasos.planificar_papelera(self.lab._dup_carpeta or self.espacio.carpeta, grupos))
+        return ""
+
+    def _prop(nombre):
+        def leer(self):
+            return getattr(self, nombre)
+
+        def escribir(self, v):
+            if v != getattr(self, nombre):
+                setattr(self, nombre, v)
+                self.cambiada.emit()
+        return leer, escribir
+
+    buscar = Property(str, *_prop("_buscar"), notify=cambiada)
+    reemplazo = Property(str, *_prop("_reemplazo"), notify=cambiada)
+    filtro = Property(str, *_prop("_filtro"), notify=cambiada)
+    recursivo = Property(bool, *_prop("_recursivo"), notify=cambiada)
+    destino = Property(str, *_prop("_destino"), notify=cambiada)
+
+    @Slot(result=str)
+    def planificarRenombrar(self) -> str:
+        carpeta = self.espacio.carpeta
+        if not os.path.isdir(carpeta):
+            return "Elija la carpeta donde se renombra (Ctrl+O)."
+        if not self._buscar:
+            return "Escriba qué se busca en el nombre (una expresión regular: «^IMG_», «\\s+», «(\\d+)»…)."
+        try:
+            self._poner(pasos.planificar_renombrar(carpeta, self._buscar, self._reemplazo, self._filtro, self._recursivo))
+        except (pasos.re.error, IndexError) as exc:
+            return f"La expresión o el reemplazo no son válidos: {exc}"
+        return ""
+
+    @Slot(result=str)
+    def planificarMover(self) -> str:
+        carpeta = self.espacio.carpeta
+        if not os.path.isdir(carpeta):
+            return "Elija la carpeta de donde se mueve (Ctrl+O)."
+        if not self._destino:
+            return "Elija la carpeta de destino."
+        self._poner(pasos.planificar_mover(carpeta, self._filtro, self._destino, self._recursivo))
+        return ""
+
     # -------------------------------------------------------------- ejecución
     @Slot()
     def ejecutar(self) -> None:
@@ -212,7 +290,7 @@ class Operacion(QObject):
             self._verificacion = pasos.verificar(plan)
             return self._verificacion[0], self._verificacion[1]
 
-        self.tareas.funcion(plan.titulo, pasos.ejecutar, plan, operacion="escritura", verificar=verificar,
+        self.tareas.funcion(plan.titulo, pasos.ejecutar, plan, operacion=ESTADO.get(plan.tipo, "escritura"), verificar=verificar,
                             al_terminar=lambda r, p=plan: self._ejecutado(p, r),
                             error={"descripcion": f"«{plan.titulo}» no pudo terminar", "recurso": plan.carpeta})
         self.cambiada.emit()
@@ -221,8 +299,8 @@ class Operacion(QObject):
         if plan is not self._plan:
             return
         self._resultado, self._paso = r, 4
-        if plan.tipo == "carpetas":
-            self._deshacer = list(r.get("creadas", []))
+        self._deshacer = list(r.get("creadas", [])) if plan.tipo == "carpetas" else []
+        self._deshacer_pares = list(r.get("pares", []))
         self.espacio.registrar("Operaciones", f"{plan.titulo}: {r.get('detalle', '')}", plan.carpeta)
         self.cambiada.emit()
         # la verificación de Tareas corre justo después de al_terminar: se recoge en el siguiente ciclo
@@ -250,7 +328,22 @@ class Operacion(QObject):
 
     @Slot()
     def deshacer(self) -> None:
-        """Borra las carpetas creadas por la última operación, solo si siguen vacías."""
+        """Borra las carpetas creadas por la última operación, solo si siguen vacías; o devuelve a su nombre lo renombrado
+        o movido, solo si su nombre de antes sigue libre."""
+        if self._deshacer_pares:
+            pares = list(self._deshacer_pares)
+
+            def vuelto(r):
+                vueltos, quedan = r
+                self._deshacer_pares = quedan
+                self.espacio.registrar("Operaciones", f"Deshecho: {vueltos} archivo(s) a su nombre, {len(quedan)} no", self.espacio.carpeta)
+                self.aviso.emit(f"Deshecho: {vueltos} archivo(s) vuelven a su nombre" + (f"; {len(quedan)} no (su nombre de antes ya está ocupado)" if quedan else ""),
+                                "positivo" if not quedan else "aviso")
+                self.cambiada.emit()
+
+            self.tareas.funcion("Deshacer el renombrado o el movimiento", pasos.deshacer_pares, pares, operacion="escritura",
+                                al_terminar=vuelto)
+            return
         rutas = list(self._deshacer)
         if not rutas:
             return

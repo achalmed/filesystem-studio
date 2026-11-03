@@ -1,7 +1,7 @@
 ---
 tipo: estado
 estado: activo
-actualizado: 2026-11-02
+actualizado: 2026-11-03
 ---
 # estado.md — filesystem-studio (privado y sin remoto)
 
@@ -12,6 +12,7 @@ Lo primero que se lee y lo último que se escribe en cada sesión (regla 10 de l
 
 | fecha | qué | dónde se ve |
 |---|---|---|
+| 2026-11-03 | **Pendientes de la reingeniería** (carril A): el mapa en **anillos** (sunburst) junto al de rectángulos; **análisis incremental** (Mayús+F5: solo las carpetas con cambios) y **Reanalizar esta carpeta**; **quitar duplicados a la papelera** (`gio trash`, seis pasos, confirmado como eliminación, se conserva la de ruta más corta); **renombrar en lote** (regex y `{n}`) y **mover en lote** con plan, conflictos, verificación y deshacer; el árbol del Mapa ordenable por cabecera; los seis pasos y la paleta de categorías son los de `gui-comun` (retirado `PasosOperacion` propio); `script_create_folders_batch` ya no crea la base al simular (el `xfail` es prueba); `docs/rediseno.md` a `docs/historial/`; 49 pruebas | `docs/reingenieria.md` §6; `tests/test_laboratorio.py` |
 | 2026-11-02 | **Reingeniería (carril A)**: Filesystem Studio pasa de variación de Dolphin a laboratorio de sistemas de archivos sobre `gui-comun` 3.0 (`VentanaBase`): carpeta de análisis y siete instrumentos — Mapa (árbol con tamaños + treemap de dos niveles + inspector), Extensiones (bytes, barras, categorías, exportar), Duplicados por contenido, Enlaces (hardlinks y simbólicos), Comparar A/B, Operaciones en seis pasos verificadas (carpetas en lote con deshacer, enlazar copias de un nombre, unir duplicados), Informes (auditoría, estructura, reportes) —; Dolphin por `escritorio`, diálogos de KDE; retirados Explorador, Carpetas, Extensiones y su QML; el creador de hardlinks intacto (`web/scripts/sync-theme-pubs.sh --verificar`: sin diferencias, antes y después); 40 pruebas; capturas con la carpeta de muestra. Rama `wip/2026-11-02-reingenieria` (worktree `~/.cache/reingenieria/filesystem-studio`), sin fusionar ni empujar | `docs/reingenieria.md`; `docs/figuras/filesystem-studio-*.png` (antes en `docs/figuras/antes/`); `studio/README.md` |
 | 2026-11-02 | El autor dio por buena la fase 5 (P3): `wip/2026-11-02-qml` fusionada en `main` y retirada; `gui-comun` 2.1.0 en su remoto; `docs/rediseno.md` a `hecho` | `git log` |
 | 2026-11-02 | **Fase 5, Filesystem Studio en QML + Kirigami** sobre `gui-comun` 2.1: `docs/rediseno.md` (auditoría de la GUI de Widgets, las ocho preguntas, la arquitectura de información, decisiones F1–F8); `studio/` reescrito como un espacio de trabajo con una carpeta de trabajo y siete herramientas (Explorar con árbol perezoso, Árbol, Extensiones con distribución, Carpetas en lote con plan, confirmación y deshacer, Detectar y Crear hardlinks con plan y confirmación, Reportes con vista previa y conversión a HTML/PDF), `main.py` sin lógica, `aplicacion.py` con el registro de acciones (Ejecutar F5 simula o lee, Aplicar Ctrl+Intro escribe tras confirmar), ocho controladores, `services/` intactos más `info_service`; corre con `/usr/bin/python3`; 39 pruebas (`tests/run.sh`); capturas reales en Lliphi Oscuro, Claro y la paleta; `CLAUDE.md`, READMEs y `docs/decisiones.md` §5 al día; `gui-comun` ganó 2.1.0 (`ArbolDatos`, `CampoRuta`, `ModeloTabla`, `ModeloArbol`, anchos recordados, cuatro correcciones) | `docs/figuras/filesystem-studio-{oscuro,claro,paleta}.png`; `studio/README.md`; `/usr/bin/python3 studio/main.py` |
@@ -24,24 +25,22 @@ nada en curso
 
 ## Por hacer
 
-- 2026-11-02 · dueño: **el autor** · probar el laboratorio en la sesión real sobre sus carpetas (el mapa de una carpeta
-  grande, duplicados y su unión con hardlinks en una carpeta de prueba antes que en una real). Fuera de la jornada: vista
-  de anillos (*sunburst*), análisis incremental, borrar duplicados, mover o renombrar en lote.
+- 2026-11-02 · dueño: **el autor** · probar el laboratorio en la sesión real sobre sus carpetas (el mapa y los anillos de una
+  carpeta grande, duplicados y su unión con hardlinks o su paso a la papelera en una carpeta de prueba antes que en una
+  real, renombrar y mover en lote con su deshacer).
 - 2026-11-02 · dueño: director · regenerar el bloque `suite:` de `studio/README.md` (`core/suites.py generar --aplicar`:
-  `studio/suite.yml` ya tiene el resumen nuevo) y pasar `docs/rediseno.md` a `historial/`.
+  `studio/suite.yml` ya tiene el resumen nuevo); corre sobre todos los repos, por eso no lo hace una rama.
 
-- 2026-11-02 · dueño: director · lo que quedó fuera: el árbol de Explorar, Detectar y Crear no se ordena por cabecera
-  (`ArbolDatos` lo tendrá con `KSortFilterProxyModel` cuando un studio lo pida); «Configurar atajos de teclado…» y
+- 2026-11-02 · dueño: director · lo que quedó fuera: el árbol de Detectar y Crear no se ordena por cabecera (el del
+  Mapa sí desde el 2026-11-03, con `ArbolDatos.ordenable`); «Configurar atajos de teclado…» y
   «Configurar barras de herramientas…» no existen (como en el piloto); el modo Proyectos de Árbol no tiene diálogo
   propio (vive en Árbol › Proyectos del panel de detalles); el filtro (Ctrl+F) actúa sobre las tablas (Extensiones,
   Reportes) y no sobre los árboles; exportar Extensiones a Excel exige `python3-openpyxl` en el Python del sistema
   (hoy no está instalado: el mensaje lo dice).
 - 2026-11-02 · dueño: director · `python3 core/archivos.py validar filesystem-studio` pasa de 18 fallos a 0; quedan
   5 avisos RQ-IDN-03 por los nombres `script_*` de las cinco suites (anteriores a esta fase; el creador de hardlinks
-  no se renombra por el hub) que la línea base del piloto no contaba. `meta/workspace.yml` describe aún el studio
-  como «GUI PySide6»: se actualiza con el `CLAUDE.md` raíz en la fase 6.
-- 2026-11-02 · dueño: director · el sondeo `tests/test_simulacion.py` sigue marcando `xfail` estricto el caso de
-  `script_create_folders_batch` con base inexistente (pendiente del autor de abajo).
+  no se renombra por el hub) que la línea base del piloto no contaba. (`meta/workspace.yml` ya lo describe en QML +
+  Kirigami: `meta` `ee7d366`, 2026-11-03.)
 - 2026-10-27 · dueño: el autor · elegir remoto (o dejarlo local) para este repo.
 - 2026-10-04 · dueño: el autor · N-16, resuelta el 2026-11-02 en la GUI: el reporte de Hardlinks se genera en una tarea (`controladores/hardlinks.py`) y la preferencia «hilos» ya no se ofrece (la clave queda en QSettings sin uso; se retira cuando el autor lo apruebe).
 - 2026-10-04 · dueño: el autor · N-15: correo del autor como constante en `script_hardlinks-creator/config.py` y `script_hardlinks-detector/config.sh`; no es secreto, pero no hace falta en el código.
@@ -49,7 +48,6 @@ nada en curso
 - 2026-10-04 · dueño: el autor · N-10: listas con nombres de carpeta que ya no existen: los grupos `pub_*` y `CampusTeX-*` de `script_proyect_tree/config.sh` (los pubs viven en `web/_pubs`), las exclusiones `website-achalma` de `script_hardlinks-creator/config.py` y la lista por defecto de `script_create_folders_batch/config.sh`.
 - 2026-10-04 · dueño: el autor · `script_hardlinks-creator`: su confirmación por lote acepta por defecto y sin preguntar si la entrada se cierra (las exclusiones ya valen a cualquier profundidad desde el 2026-10-08, `tests/test_hardlinks_creator.py`).
 - 2026-10-04 · dueño: el autor · `script_hardlinks-detector`: `DEFAULT_FORMAT` de `config.sh` no tiene efecto (la CLI fija `tree`), CSV y JSON no escapan las rutas, los mensajes salen por la salida estándar y el conteo de enlaces lo da `stat` para todo el disco, no solo para el árbol.
-- 2026-10-04 · dueño: el autor · `script_create_folders_batch` crea la carpeta base al simular: con `-d` y un `-p` inexistente, `mkdir -p` la crea (`tests/test_simulacion.py` lo fija como `xfail` estricto: al corregirlo, quitar la marca).
 - 2026-10-04 · dueño: el autor · `script_proyect_tree` escribe `estructura.md`/`.json` sin que nada los ignore (solo `estructura.txt`); sin `--target` escribe en la carpeta actual.
 - 2026-10-06 · dueño: el autor · las preferencias guardadas de antes de la ola 4 pueden apuntar a la carpeta de reportes vieja (`scripts-linux/scripts_filesystem_studio/reports`): se cambia en Preferencias; la nueva por defecto es `studio/reports/` (ignorada).
 

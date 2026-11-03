@@ -35,7 +35,7 @@ hardlinks por `FILESYSTEM_STUDIO_DIR`, que entra con ese consumidor. Etiqueta pr
 `meta/programa/08-mantenimiento/studios-independientes-2026-10-27.md`.
 
 **5. Un espacio de trabajo QML + Kirigami con una carpeta de trabajo y siete herramientas** (2026-11-02;
-`docs/rediseno.md`, fase 5 de la modernización de la familia sobre el diseño que el autor aprobó con el piloto Git
+`docs/historial/rediseno.md`, fase 5 de la modernización de la familia sobre el diseño que el autor aprobó con el piloto Git
 Studio). La GUI de Widgets (siete páginas con barra lateral y marca, tablero «Inicio» con cifras y mosaicos) se
 reescribe como una sola ventana sobre `GuiComun.VentanaStudio` (`gui-comun` 2.1): la carpeta de trabajo en la barra,
 las herramientas y las favoritas en la navegación, el resultado en el centro (`ArbolDatos`, `TablaDatos` o texto),

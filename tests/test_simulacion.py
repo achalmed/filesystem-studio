@@ -111,8 +111,8 @@ def test_create_folders_batch_dry_run(entorno):
                          "-f", "lista.txt", "-p", "base"], home.parent, trabajo, env)
 
 
-@pytest.mark.xfail(strict=True, reason="pendiente en estado.md: con -d y un -p inexistente, mkdir -p crea la base")
 def test_create_folders_batch_dry_run_base_inexistente(entorno):
+    """Con -d y un -p inexistente, la base se anuncia y no se crea (era un xfail estricto hasta el 2026-11-03)."""
     home, trabajo, env = entorno
     (trabajo / "lista.txt").write_text("uno\n", encoding="utf-8")
     correr_sin_escribir(["bash", str(FS / "script_create_folders_batch" / "main.sh"), "-d", "-y", "--no-color",

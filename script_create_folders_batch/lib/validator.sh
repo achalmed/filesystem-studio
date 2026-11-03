@@ -14,6 +14,13 @@
 validate_base_dir() {
     OPT_BASE_DIR="${OPT_BASE_DIR/#\~/$HOME}"
 
+    if [[ ! -d "${OPT_BASE_DIR}" && "${OPT_DRY_RUN}" == "true" ]]; then
+        # simular no escribe nada: la base que falta se anuncia, no se crea (antes `mkdir -p` la creaba; 2026-11-03)
+        log_warn "DRY-RUN: el directorio base '${OPT_BASE_DIR}' no existe; se crearía."
+        OPT_BASE_DIR="$(realpath -m -- "${OPT_BASE_DIR}")"
+        return 0
+    fi
+
     if [[ ! -d "${OPT_BASE_DIR}" ]]; then
         log_warn "El directorio base '${OPT_BASE_DIR}' no existe."
         if ! confirm_action "¿Desea crearlo?"; then

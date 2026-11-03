@@ -1,7 +1,7 @@
 // VistaDuplicados — archivos de contenido idéntico (Czkawka, dupeGuru): por tamaño, luego por los primeros 64 KiB y por
 // SHA-256 completo; los nombres de un mismo inodo cuentan como una sola copia. Cada grupo con su tamaño, sus copias y el
-// espacio desperdiciado; cada copia con su menú (abrir, mostrar en Dolphin). «Unir con hardlinks» lleva el grupo elegido
-// (o todos) a Operaciones, en seis pasos; aquí no se escribe nada.
+// espacio desperdiciado; cada copia con su menú (abrir, mostrar en Dolphin). «Unir con hardlinks» y «Quitar las copias»
+// (a la papelera) llevan el grupo elegido (o todos) a Operaciones, en seis pasos; aquí no se escribe nada.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -14,6 +14,7 @@ ColumnLayout {
     property int grupo: -1
     property string rutaElegida: ""
     signal unir(var indices)
+    signal quitar(var indices)
     spacing: 0
 
     QQC2.ToolBar {
@@ -28,6 +29,12 @@ ColumnLayout {
             QQC2.ToolButton { text: "Mostrar en Dolphin"; icon.name: "system-file-manager"; display: QQC2.AbstractButton.TextBesideIcon; enabled: raiz.rutaElegida !== ""; onClicked: studio.espacio.abrirDolphin(raiz.rutaElegida) }
             QQC2.Button { text: "Unir el grupo con hardlinks…"; icon.name: "insert-link"; enabled: raiz.grupo >= 0; onClicked: raiz.unir([raiz.grupo]) }
             QQC2.Button { text: "Unir todos…"; icon.name: "insert-link"; enabled: raiz.laboratorio.hayDuplicados; onClicked: raiz.unir([]) }
+            QQC2.Button {
+                text: raiz.grupo >= 0 ? "Quitar las copias del grupo…" : "Quitar las copias de todos…"; icon.name: "user-trash"
+                enabled: raiz.laboratorio.hayDuplicados
+                onClicked: raiz.quitar(raiz.grupo >= 0 ? [raiz.grupo] : [])
+                QQC2.ToolTip.text: "Manda a la papelera las copias sobrantes (se conserva la primera de cada grupo), en seis pasos con su plan"; QQC2.ToolTip.visible: hovered
+            }
         }
     }
     Kirigami.InlineMessage {

@@ -19,7 +19,7 @@ preguntas de producto (§2), la arquitectura de información (§3), la ventana (
 (§6), lo que el marco necesitó (§7) y las decisiones (§8). **Está construido y el autor lo dio por bueno** (P3, 2026-11-02; rama `wip/2026-11-02-qml` fusionada en `main`): las
 capturas de §5 son reales.
 
-![Filesystem Studio en Lliphi Oscuro: Detectar hardlinks sobre web](figuras/filesystem-studio-oscuro.png)
+![Filesystem Studio en Lliphi Oscuro: Detectar hardlinks sobre web](../figuras/filesystem-studio-oscuro.png)
 
 ## 1. Auditoría de la GUI actual (Widgets, `gui-comun` 1.x)
 
@@ -182,9 +182,9 @@ Tres capturas reales (`studio/capturar.py`, 1280 × 800, el Qt del sistema con K
 
 | | |
 |---|---|
-| ![Lliphi Oscuro](figuras/filesystem-studio-oscuro.png) | ![Lliphi Claro](figuras/filesystem-studio-claro.png) |
+| ![Lliphi Oscuro](../figuras/filesystem-studio-oscuro.png) | ![Lliphi Claro](../figuras/filesystem-studio-claro.png) |
 
-![Paleta de órdenes (Ctrl+Alt+I) filtrando «carp»](figuras/filesystem-studio-paleta.png)
+![Paleta de órdenes (Ctrl+Alt+I) filtrando «carp»](../figuras/filesystem-studio-paleta.png)
 
 Qué hay detrás: `studio/fs_app/aplicacion.py` (el registro de acciones: §3.3 íntegro; Ejecutar y Aplicar cambian de
 texto, icono y disponibilidad con la herramienta), ocho controladores (`espacio`, `explorador`, `arbol`, `extensiones`,

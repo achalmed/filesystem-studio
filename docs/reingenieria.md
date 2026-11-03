@@ -12,7 +12,7 @@ Encargo del autor del 2026-11-02 (instrucción §3.2): una herramienta técnica 
 distribución del espacio, los duplicados, los hardlinks y enlaces simbólicos, la comparación de estructuras, las
 operaciones masivas y los reportes de auditoría; toda escritura en seis pasos visibles (plan, afectados, conflictos,
 ejecutar, verificar, informe), y la lógica de hardlinks del tema de los doce sitios intacta. Base común: `gui-comun` 3.0.
-El diseño anterior (fase 5) está en `rediseno.md`.
+El diseño anterior (fase 5) está en `historial/rediseno.md`.
 
 ## 1. Diagnóstico (leído en `respaldo/antes-reingenieria-2026-11-02`)
 
@@ -128,5 +128,29 @@ del mismo rojo.
 
 ## 5. Lo que queda fuera
 
-- Borrar duplicados (solo se unen con hardlinks o se muestran en Dolphin); mover o renombrar en lote.
-- Un *sunburst* además del *treemap*; el análisis incremental (vigilar la carpeta).
+- (Hecho el 2026-11-03, §6: quitar duplicados a la papelera, mover y renombrar en lote, los anillos y el análisis
+  incremental.)
+- Vigilar la carpeta en vivo (inotify) para actualizar sola: el incremental se pide (Mayús+F5); vigilar decenas de miles
+  de carpetas cuesta descriptores y memoria, y el autor no lo pidió.
+
+## 6. Lo que se añadió el 2026-11-03 (pendientes de la reingeniería)
+
+Sobre `gui-comun` 3.1–4.0, que subió a la base los seis pasos (`PasosEscritura` + `gui_comun.pasos`, de este studio y
+de Lliphi) y la paleta de categorías (`PaletaCategorica`, de `ColoresCategoria`): el `PasosOperacion` propio se
+retiró, `ColoresCategoria` usa la de la base y `services/pasos.py` arma sus planes con el `Plan`, la verificación y el
+informe comunes.
+
+- **Anillos** (*sunburst*, como Filelight o Baobab) junto al mapa de rectángulos: cuatro niveles, cada segmento con la
+  fracción de su padre, lo más pequeño junto y gris; clic entra, el centro sube. Lo calcula `analisis.anillos`.
+- **Análisis incremental** (Mayús+F5): el análisis separa lo leído del disco (por carpeta, con su fecha) de las cuentas,
+  que se rehacen en memoria (`totalizar`, cada inodo una vez); con un análisis anterior, una carpeta con la misma fecha
+  conserva lo leído y solo se baja a sus subcarpetas. Límite honesto: un archivo editado en su sitio no cambia la
+  fecha de su carpeta; para eso, **Reanalizar esta carpeta** (la rama entera) o el análisis completo (F5).
+- **Quitar duplicados** a la papelera (`gio trash`), en seis pasos, confirmado como eliminación: se conserva la copia de
+  ruta más corta; de las demás, todos los nombres de su inodo; un hardlink de la que se conserva se omite (no libera
+  nada); sin `gio`, el plan queda bloqueado. Se verifica que cada una dejó su sitio y la conservada sigue.
+- **Renombrar en lote** (expresión regular, `\1` y `{n}` con ceros) y **mover en lote** (a otra carpeta del mismo
+  disco), con plan, conflictos (nombre no válido, destino ocupado, dos al mismo nombre, otro disco), verificación y
+  **deshacer** (cada archivo vuelve si su nombre de antes sigue libre).
+- El árbol del Mapa se **ordena por cabecera** (`ArbolDatos.ordenable`, con los tamaños crudos).
+- `script_create_folders_batch` ya no crea la carpeta base al simular (era el `xfail` estricto de `tests/test_simulacion.py`).

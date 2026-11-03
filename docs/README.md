@@ -8,10 +8,11 @@ estado: activo
 | documento | tipo | estado | qué es |
 |---|---|---|---|
 | [decisiones.md](decisiones.md) | `decision` | `activo` | Decisiones de filesystem-studio |
-| [rediseno.md](rediseno.md) | `doc` | `hecho` | Rediseño de Filesystem Studio como espacio de trabajo: auditoría de la GUI de Widgets, arquitectura de información, distribución de la ventana, componentes y decisiones |
 | [reingenieria.md](reingenieria.md) | `doc` | `activo` | Reingeniería de Filesystem Studio (2026-11-02): diagnóstico del studio de la fase 5, referencias y la arquitectura de un laboratorio de sistemas de archivos |
+| [historial/README.md](historial/README.md) | `readme` | `activo` | docs/historial/ — documentos cumplidos de `filesystem-studio` |
+| [historial/rediseno.md](historial/rediseno.md) | `doc` | `hecho` | Rediseño de Filesystem Studio como espacio de trabajo: auditoría de la GUI de Widgets, arquitectura de información, distribución de la ventana, componentes y decisiones |
 
-<sub>Bloque generado por `core/docs.py indice` desde el frontmatter de docs/ (2026-11-02); no se edita a mano.</sub>
+<sub>Bloque generado por `core/docs.py indice` desde el frontmatter de docs/ (2026-11-03); no se edita a mano.</sub>
 <!-- docs:fin -->
 
 

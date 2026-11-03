@@ -143,7 +143,11 @@ VentanaBase {
             currentIndex: ventana.indice
             VistaMapa { laboratorio: ventana.lab }
             VistaExtensiones { laboratorio: ventana.lab }
-            VistaDuplicados { laboratorio: ventana.lab; onUnir: indices => { const e = studio.operacion.planificarUnion(indices); if (e) ventana.notificar(e, "aviso"); else ventana.instrumento = "operaciones" } }
+            VistaDuplicados {
+                laboratorio: ventana.lab
+                onUnir: indices => { const e = studio.operacion.planificarUnion(indices); if (e) ventana.notificar(e, "aviso"); else ventana.instrumento = "operaciones" }
+                onQuitar: indices => { const e = studio.operacion.planificarPapelera(indices); if (e) ventana.notificar(e, "aviso"); else ventana.instrumento = "operaciones" }
+            }
             VistaEnlaces { laboratorio: ventana.lab }
             VistaComparar { laboratorio: ventana.lab }
             VistaOperaciones { id: vistaOperaciones; operacion: studio.operacion; ventana: ventana }

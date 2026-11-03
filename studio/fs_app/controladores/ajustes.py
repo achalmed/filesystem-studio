@@ -1,6 +1,6 @@
 """fs_app/controladores/ajustes.py — «Configurar Filesystem Studio…»: las preferencias (QSettings) como propiedades
 que las páginas de FormCard leen y escriben. Las mismas claves que 1.x; idioma, tema, tamaño de iconos e hilos ya no
-se configuran (no hacían nada: `docs/rediseno.md` §7 F5) y quedan sin tocar en el archivo.
+se configuran (no hacían nada: `docs/historial/rediseno.md` §7 F5) y quedan sin tocar en el archivo.
 """
 
 from __future__ import annotations

@@ -1,10 +1,12 @@
 // VistaMapa — el instrumento principal (Baobab + WizTree): a la izquierda el árbol de carpetas con su tamaño y su
-// porcentaje; en el centro el mapa del espacio de la carpeta actual, con migas para subir y la leyenda de categorías; a
+// porcentaje (ordenable por cabecera); en el centro el mapa del espacio de la carpeta actual en rectángulos (treemap) o
+// en anillos (sunburst), con migas para subir, «Reanalizar esta carpeta» y la leyenda de categorías; a
 // la derecha el inspector: la carpeta actual y lo que contiene de mayor a menor, con su barra. Elegir en el árbol, en el
 // mapa o en el inspector entra en esa carpeta; los archivos se eligen y tienen su menú (abrir, Dolphin, copiar).
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
+import QtCore
 import org.kde.kirigami as Kirigami
 import GuiComun
 
@@ -13,7 +15,9 @@ QQC2.SplitView {
 
     property var laboratorio
     property string elegido: ""
+    property string forma: "rectangulos"            // rectangulos · anillos
     readonly property ColoresCategoria colores: ColoresCategoria {}
+    Settings { category: "mapa"; property alias forma: raiz.forma }
     orientation: Qt.Horizontal
 
     function elegir(ruta, carpeta) { if (carpeta) laboratorio.irA(ruta); else raiz.elegido = ruta }
@@ -24,6 +28,7 @@ QQC2.SplitView {
         QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 12
         modelo: raiz.laboratorio.arbol
         expandirAlCargar: 1
+        ordenable: true
         mensajeVacio: "Sin analizar: F5"
         iconoVacio: "folder"
         columnas: [{ ancho: 0, minimo: 8, conIcono: true }, { ancho: 4.5, alinear: "derecha", mono: true }, { ancho: 3.5, alinear: "derecha", secundaria: true }, { ancho: 3.5, alinear: "derecha", secundaria: true, estrecho: true }]
@@ -50,6 +55,15 @@ QQC2.SplitView {
                     }
                 }
                 Item { Layout.fillWidth: true }
+                QQC2.ToolButton {
+                    icon.name: "view-refresh"; text: "Reanalizar esta carpeta"; display: QQC2.AbstractButton.IconOnly
+                    enabled: raiz.laboratorio.hayAnalisis && !!raiz.laboratorio.nodoActual.ruta
+                    onClicked: raiz.laboratorio.reanalizarCarpeta(raiz.laboratorio.nodoActual.ruta)
+                    QQC2.ToolTip.text: "Reanalizar esta carpeta: lee de nuevo del disco toda esta rama (también lo editado en su sitio)"; QQC2.ToolTip.visible: hovered
+                    Accessible.name: text
+                }
+                QQC2.ToolButton { icon.name: "view-grid"; text: "Rectángulos"; display: QQC2.AbstractButton.IconOnly; checkable: true; checked: raiz.forma === "rectangulos"; onClicked: raiz.forma = "rectangulos"; QQC2.ToolTip.text: "El espacio en rectángulos (treemap)"; QQC2.ToolTip.visible: hovered; Accessible.name: QQC2.ToolTip.text }
+                QQC2.ToolButton { icon.name: "view-statistics"; text: "Anillos"; display: QQC2.AbstractButton.IconOnly; checkable: true; checked: raiz.forma === "anillos"; onClicked: raiz.forma = "anillos"; QQC2.ToolTip.text: "El espacio en anillos (sunburst)"; QQC2.ToolTip.visible: hovered; Accessible.name: QQC2.ToolTip.text }
                 QQC2.Label { text: raiz.laboratorio.nodoActual.tamano ? raiz.laboratorio.nodoActual.tamano + " · " + raiz.laboratorio.nodoActual.porcentaje + " del total" : ""; color: Kirigami.Theme.disabledTextColor; Layout.rightMargin: Kirigami.Units.smallSpacing }
             }
         }
@@ -57,6 +71,17 @@ QQC2.SplitView {
             id: mapa
             Layout.fillWidth: true
             Layout.fillHeight: true
+            visible: raiz.forma !== "anillos"
+            laboratorio: raiz.laboratorio
+            elegido: raiz.elegido
+            onElegir: (ruta, carpeta) => raiz.elegir(ruta, carpeta)
+            onMenu: (ruta, carpeta) => menuRuta.abrirEn(ruta, carpeta)
+        }
+        AnillosEspacio {
+            id: anillos
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: raiz.forma === "anillos"
             laboratorio: raiz.laboratorio
             elegido: raiz.elegido
             onElegir: (ruta, carpeta) => raiz.elegir(ruta, carpeta)

@@ -140,7 +140,8 @@ COMPONENTES = sorted((p.parent.name, p.stem) for p in QML.glob("*/*.qml"))
 _LAB = "laboratorio: studio.laboratorio"
 PROPIEDADES = {"VistaMapa": _LAB, "VistaExtensiones": _LAB, "VistaDuplicados": _LAB, "VistaEnlaces": _LAB, "VistaComparar": _LAB,
                "VistaInformes": _LAB, "MapaEspacio": _LAB + "; width: 400; height: 300",
-               "VistaOperaciones": "operacion: studio.operacion; ventana: ventana", "PasosOperacion": 'pasos: ["Plan", "Afectados"]; alcanzado: 1'}
+               "AnillosEspacio": _LAB + "; width: 400; height: 300",
+               "VistaOperaciones": "operacion: studio.operacion; ventana: ventana"}
 
 
 @requiere_sistema

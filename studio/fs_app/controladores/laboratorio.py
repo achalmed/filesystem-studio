@@ -2,8 +2,10 @@
 
 Lo que la ventana muestra de la carpeta de análisis (`Espacio.carpeta`), al estilo de Baobab, WizTree, Czkawka y
 FreeFileSync:
-- **Mapa**: el árbol de carpetas con tamaño y porcentaje (perezoso, desde el análisis) y el *treemap* de dos niveles de
-  la carpeta actual (`mapa(ancho, alto)`), con migas para subir y un inspector (lo que contiene, de mayor a menor);
+- **Mapa**: el árbol de carpetas con tamaño y porcentaje (perezoso, desde el análisis; ordenable por cabecera) y el
+  *treemap* de dos niveles de la carpeta actual (`mapa(ancho, alto)`) o sus anillos (`anillos()`, 2026-11-03), con
+  migas para subir y un inspector (lo que contiene, de mayor a menor); `actualizar()` reanaliza solo las carpetas que
+  cambiaron y `reanalizarCarpeta(ruta)` lee de nuevo una rama entera;
 - **Extensiones**: archivos y bytes por extensión y por categoría, y las barras para `Grafico`;
 - **Duplicados**: por contenido (`services/duplicados.py`), con el espacio desperdiciado;
 - **Enlaces simbólicos**: destino, rotos, fuera de la carpeta (los hardlinks los detecta `Hardlinks`, como antes);
@@ -98,19 +100,41 @@ class Laboratorio(QObject):
 
     @Slot()
     def analizar(self) -> None:
+        self._analizar(incremental=False)
+
+    @Slot()
+    def actualizar(self) -> None:
+        """Análisis incremental (2026-11-03): con un análisis de la misma carpeta, solo se leen del disco las carpetas cuya
+        fecha cambió (algo se creó, borró o renombró dentro); el resto se toma del análisis anterior. Sin análisis previo,
+        es el completo."""
+        self._analizar(incremental=True)
+
+    def _analizar(self, incremental: bool) -> None:
         carpeta = self.espacio.carpeta
         if not os.path.isdir(carpeta):
             self.aviso.emit("Elija una carpeta de análisis válida (Ctrl+O).", "aviso")
             return
+        previo = self._analisis if incremental else None
         # sin exclusiones: un analizador de espacio cuenta todo lo que ocupa (también node_modules o .git)
-        self.tareas.funcion(f"Analizando {self.espacio.nombreCarpeta}", analisis.escanear, carpeta, ocultos=self._ocultos,
-                            operacion="lectura",
+        self.tareas.funcion(f"{'Actualizando' if previo else 'Analizando'} {self.espacio.nombreCarpeta}", analisis.escanear, carpeta,
+                            ocultos=self._ocultos, previo=previo, operacion="lectura",
                             al_terminar=self._analizado,
                             error={"descripcion": f"No se pudo analizar «{self.espacio.nombreCarpeta}»", "recurso": carpeta})
 
-    def _analizado(self, a: analisis.Analisis) -> None:
+    @Slot(str)
+    def reanalizarCarpeta(self, ruta: str) -> None:
+        """Lee de nuevo del disco una rama entera del análisis (también lo editado en su sitio) y rehace las cuentas."""
+        if self._analisis is None or self._analisis.buscar(ruta) is None:
+            return
+        actual = self._actual
+        self.tareas.funcion(f"Reanalizando {os.path.basename(ruta) or ruta}", analisis.reescanear, self._analisis, ruta,
+                            operacion="lectura", al_terminar=lambda a, r=actual: self._analizado(a, r),
+                            error={"descripcion": f"No se pudo reanalizar «{os.path.basename(ruta)}»", "recurso": ruta})
+
+    def _analizado(self, a: analisis.Analisis, volver: str = "") -> None:
         if a.raiz.ruta != os.path.normpath(self.espacio.carpeta):
             return
+        volver = volver or (self._actual if self._analisis is not None else "")
         self._analisis = a
         self._arbol.poner([self._nodo_arbol(a.raiz, a.raiz.tamano)])
         total = sum(v[1] for v in a.extensiones.values()) or 1
@@ -124,14 +148,16 @@ class Laboratorio(QObject):
                                 for c, (n, b) in sorted(a.categorias.items(), key=lambda kv: -kv[1][1])])
         self._simbolicos.poner([dict(s, rel=os.path.relpath(s["ruta"], a.raiz.ruta))
                                 for s in duplicados.simbolicos(a.simbolicos, a.raiz.ruta)])
+        leidas = (f" · {a.leidas} carpeta(s) leídas del disco, {a.reutilizadas} sin cambios" if a.reutilizadas else "")
         self.consola.registrar("ok", f"Análisis: {format_size(a.raiz.tamano)} en {a.raiz.archivos} archivos y "
-                                     f"{a.raiz.carpetas} carpetas · {self.resumen}")
-        self.espacio.registrar("Laboratorio", f"Análisis: {format_size(a.raiz.tamano)}", a.raiz.ruta)
+                                     f"{a.raiz.carpetas} carpetas · {self.resumen}{leidas}")
+        self.espacio.registrar("Laboratorio", f"Análisis: {format_size(a.raiz.tamano)}{leidas}", a.raiz.ruta)
         self.analisisCambiado.emit()
-        self.irA(a.raiz.ruta)
+        self.irA(volver if volver and a.buscar(volver) is not None else a.raiz.ruta)
 
     def _nodo_arbol(self, n: analisis.Nodo, total: int) -> dict:
         return {"valores": [n.nombre, format_size(n.tamano), _pct(n.tamano, total), str(n.archivos)],
+                "orden": [n.nombre, n.tamano, n.tamano, n.archivos],          # el orden por cabecera, con los valores crudos
                 "icono": "folder" if not n.error else "folder-locked", "nivel": "negativo" if n.error else "",
                 "ruta": n.ruta, "fraccion": n.tamano / total if total else 0, "tamano": n.tamano,
                 "hijos": (lambda nodo, n=n, total=total: [self._nodo_arbol(h, total) for h in n.hijos]) if n.hijos else []}
@@ -224,6 +250,17 @@ class Laboratorio(QObject):
             r["texto"] = format_size(r["tamano"])
         return rects
 
+    @Slot(result="QVariantList")
+    def anillos(self) -> list:
+        """Los anillos (*sunburst*) de la carpeta actual: cuatro niveles; cada segmento con su inicio y fin en la vuelta."""
+        n = self._analisis.buscar(self._actual) if self._analisis and self._actual else None
+        if n is None:
+            return []
+        segmentos = analisis.anillos(n)
+        for g in segmentos:
+            g["texto"] = format_size(g["tamano"])
+        return segmentos
+
     @Slot(str, result="QVariantList")
     def propiedades(self, ruta: str) -> list:
         return [{"clave": k, "valor": v} for k, v in info_service.propiedades(ruta)] if ruta and os.path.lexists(ruta) else []
@@ -314,6 +351,20 @@ class Laboratorio(QObject):
         """Los grupos (todos, o los de esos índices) como (hash, todas sus rutas) para `pasos.planificar_union`."""
         elegidos = self._dup if not indices else [self._dup[i] for i in indices if 0 <= i < len(self._dup)]
         return [(g.hash, [c.ruta for c in g.copias] + [o for c in g.copias for o in c.otros_nombres]) for g in elegidos]
+
+    def grupos_para_papelera(self, indices: list[int] | None = None) -> list[dict]:
+        """Los grupos (todos, o los de esos índices) para `pasos.planificar_papelera`: se conserva la copia de ruta más
+        corta (la original, casi siempre: «informe.pdf» antes que «respaldo/informe (1).pdf»); de las demás, todos los
+        nombres de su inodo."""
+        elegidos = self._dup if not indices else [self._dup[i] for i in indices if 0 <= i < len(self._dup)]
+        salida = []
+        for g in elegidos:
+            if len(g.copias) < 2:
+                continue
+            copias = sorted(g.copias, key=lambda c: (len(c.ruta), c.ruta))
+            salida.append({"conservar": copias[0].ruta, "tamano": g.tamano,
+                           "quitar": [[c.ruta] + list(c.otros_nombres) for c in copias[1:]]})
+        return salida
 
     @Slot(QModelIndex, result=int)
     def grupoDe(self, indice) -> int:

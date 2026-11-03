@@ -56,6 +56,11 @@ class Nodo:
     hijos: list["Nodo"] = field(default_factory=list)
     sueltos: list[tuple[str, int, str]] = field(default_factory=list)   # archivos propios: (nombre, bytes, ext)
     error: str = ""
+    # lo leído del disco (2026-11-03): lo que el análisis incremental reutiliza si la carpeta no cambió
+    mtime: int = -1                                                      # st_mtime_ns de la carpeta al leerla
+    crudos: list[tuple[str, int, str, tuple | None]] = field(default_factory=list)   # (nombre, bytes reales, ext, inodo si nlink > 1)
+    enlaces: list[str] = field(default_factory=list)                     # los enlaces simbólicos de esta carpeta
+    ilegibles: list[str] = field(default_factory=list)                   # entradas propias que no se pudieron leer
 
 
 @dataclass
@@ -67,6 +72,9 @@ class Analisis:
     simbolicos: list[str] = field(default_factory=list)
     ahorro_hardlinks: int = 0                                             # bytes que no se cuentan dos veces
     ilegibles: list[str] = field(default_factory=list)
+    ocultos: bool = True
+    leidas: int = 0                                                       # carpetas leídas del disco en este análisis
+    reutilizadas: int = 0                                                 # carpetas tomadas del análisis anterior
 
     def buscar(self, ruta: str) -> Nodo | None:
         ruta = os.path.normpath(ruta)
@@ -83,22 +91,45 @@ class Analisis:
 
 
 def escanear(raiz: str, ocultos: bool = True, excluir: list[str] | None = None, max_mayores: int = 40,
-             progress_cb=None, cancel_cb=None, message_cb=None) -> Analisis:
+             progress_cb=None, cancel_cb=None, message_cb=None, previo: Analisis | None = None) -> Analisis:
+    """Recorre `raiz` y devuelve su `Analisis`. Con `previo` (el análisis anterior de la misma carpeta, con las mismas
+    opciones) es **incremental**: una carpeta cuya fecha de modificación no cambió conserva lo leído entonces (sus
+    archivos con su tamaño) y solo se baja a sus subcarpetas; las demás se leen de nuevo. Una carpeta cambia de fecha
+    cuando se crea, borra o renombra algo dentro; un archivo editado en su sitio no la cambia: para eso, el análisis
+    completo (o «Reanalizar esta carpeta», que lee de nuevo esa rama entera)."""
     raiz = os.path.normpath(os.path.abspath(raiz))
     excluir = set(excluir or [])
-    vistos: set[tuple[int, int]] = set()
+    if previo is not None and (previo.raiz.ruta != raiz or previo.ocultos != ocultos):
+        previo = None
     contador = [0]
-    resultado = Analisis(raiz=Nodo(os.path.basename(raiz) or raiz, raiz))
-    mayores: list[tuple[int, str]] = []
+    resultado = Analisis(raiz=Nodo(os.path.basename(raiz) or raiz, raiz), ocultos=ocultos)
 
-    def recorrer(nodo: Nodo) -> None:
+    def leer(nodo: Nodo, antes: Nodo | None) -> None:
         if cancel_cb and cancel_cb():
             raise OperationCancelled()
+        try:
+            mtime = os.stat(nodo.ruta, follow_symlinks=False).st_mtime_ns
+        except OSError as exc:
+            nodo.error = exc.strerror or str(exc)
+            nodo.ilegibles.append(nodo.ruta)
+            return
+        if antes is not None and antes.mtime == mtime and not antes.error:
+            # sin cambios en sus entradas: se reutiliza lo leído y se baja a las subcarpetas (pudieron cambiar dentro)
+            resultado.reutilizadas += 1
+            nodo.mtime, nodo.crudos, nodo.enlaces, nodo.ilegibles = mtime, list(antes.crudos), list(antes.enlaces), list(antes.ilegibles)
+            for h in antes.hijos:
+                hijo = Nodo(h.nombre, h.ruta)
+                leer(hijo, h)
+                nodo.hijos.append(hijo)
+            return
+        resultado.leidas += 1
+        nodo.mtime = mtime
+        previos = {h.nombre: h for h in antes.hijos} if antes is not None else {}
         try:
             entradas = list(os.scandir(nodo.ruta))
         except OSError as exc:
             nodo.error = exc.strerror or str(exc)
-            resultado.ilegibles.append(nodo.ruta)
+            nodo.ilegibles.append(nodo.ruta)
             return
         for e in entradas:
             if not ocultos and e.name.startswith("."):
@@ -106,36 +137,58 @@ def escanear(raiz: str, ocultos: bool = True, excluir: list[str] | None = None, 
             try:
                 st = e.stat(follow_symlinks=False)
             except OSError:
-                resultado.ilegibles.append(e.path)
+                nodo.ilegibles.append(e.path)
                 continue
             if stat.S_ISLNK(st.st_mode):
-                resultado.simbolicos.append(e.path)
+                nodo.enlaces.append(e.path)
                 continue
             if stat.S_ISDIR(st.st_mode):
                 if e.name in excluir:
                     continue
                 hijo = Nodo(e.name, e.path)
-                recorrer(hijo)
+                leer(hijo, previos.get(e.name))
                 nodo.hijos.append(hijo)
-                nodo.tamano += hijo.tamano
-                nodo.archivos += hijo.archivos
-                nodo.carpetas += hijo.carpetas + 1
                 continue
             if not stat.S_ISREG(st.st_mode):
                 continue
             contador[0] += 1
             if progress_cb and contador[0] % _PROGRESO_CADA == 0:
                 progress_cb(-1, f"{contador[0]:,} archivos · {nodo.ruta}".replace(",", " "))
-            clave = (st.st_dev, st.st_ino)
-            if st.st_nlink > 1 and clave in vistos:
-                resultado.ahorro_hardlinks += st.st_size
+            nodo.crudos.append((e.name, st.st_size, extension(e.name), (st.st_dev, st.st_ino) if st.st_nlink > 1 else None))
+
+    leer(resultado.raiz, previo.raiz if previo is not None else None)
+    totalizar(resultado, max_mayores)
+    if progress_cb:
+        progress_cb(100, f"{resultado.raiz.archivos} archivos analizados")
+    return resultado
+
+
+def totalizar(resultado: Analisis, max_mayores: int = 40) -> Analisis:
+    """Las cuentas del análisis, en memoria (sin tocar el disco): el tamaño acumulado de cada carpeta con cada inodo una
+    vez (como `du`: un hardlink no ocupa de nuevo y lo que ahorra se suma aparte), los bytes y archivos por extensión y
+    por categoría, los mayores archivos, los enlaces simbólicos y lo ilegible."""
+    vistos: set[tuple[int, int]] = set()
+    resultado.extensiones, resultado.categorias = {}, {}
+    resultado.simbolicos, resultado.ilegibles, resultado.ahorro_hardlinks = [], [], 0
+    mayores: list[tuple[int, str]] = []
+
+    def sumar(nodo: Nodo) -> None:
+        nodo.tamano = nodo.archivos = nodo.carpetas = 0
+        nodo.sueltos = []
+        resultado.simbolicos.extend(nodo.enlaces)
+        resultado.ilegibles.extend(nodo.ilegibles)
+        # en orden de nombre: el nombre de un inodo que cuenta es siempre el mismo, se lea como se lea (incremental o no)
+        nodo.crudos.sort(key=lambda c: c[0])
+        nodo.hijos.sort(key=lambda h: h.nombre)
+        for nombre, real, ext, clave in nodo.crudos:
+            if clave is not None and clave in vistos:
+                resultado.ahorro_hardlinks += real
                 tamano = 0                                   # otro nombre del mismo inodo: no ocupa de nuevo
             else:
-                if st.st_nlink > 1:
+                if clave is not None:
                     vistos.add(clave)
-                tamano = st.st_size
-            ext = extension(e.name)
-            nodo.sueltos.append((e.name, tamano, ext))
+                tamano = real
+            nodo.sueltos.append((nombre, tamano, ext))
             nodo.tamano += tamano
             nodo.archivos += 1
             fila = resultado.extensiones.setdefault(ext, [0, 0])
@@ -145,19 +198,38 @@ def escanear(raiz: str, ocultos: bool = True, excluir: list[str] | None = None, 
             cat[0] += 1
             cat[1] += tamano
             if tamano:
-                mayores.append((tamano, e.path))
+                mayores.append((tamano, os.path.join(nodo.ruta, nombre)))
                 if len(mayores) > max_mayores * 4:
                     mayores.sort(reverse=True)
                     del mayores[max_mayores:]
+        for h in nodo.hijos:
+            sumar(h)
+            nodo.tamano += h.tamano
+            nodo.archivos += h.archivos
+            nodo.carpetas += h.carpetas + 1
         nodo.hijos.sort(key=lambda h: -h.tamano)
-        nodo.sueltos.sort(key=lambda s: -s[1])
+        nodo.sueltos.sort(key=lambda x: -x[1])
 
-    recorrer(resultado.raiz)
+    sumar(resultado.raiz)
     mayores.sort(reverse=True)
     resultado.mayores = mayores[:max_mayores]
-    if progress_cb:
-        progress_cb(100, f"{resultado.raiz.archivos} archivos analizados")
+    _memo_dominante.clear()
     return resultado
+
+
+def reescanear(resultado: Analisis, ruta: str, max_mayores: int = 40, progress_cb=None, cancel_cb=None,
+               message_cb=None) -> Analisis:
+    """Lee de nuevo del disco la rama `ruta` entera (un archivo editado en su sitio incluido) y rehace las cuentas del
+    análisis en memoria. Devuelve el mismo `Analisis`, actualizado."""
+    nodo = resultado.buscar(ruta)
+    if nodo is None:
+        raise ValueError(f"No está en el análisis: {ruta}")
+    nuevo = escanear(nodo.ruta, ocultos=resultado.ocultos, max_mayores=max_mayores, progress_cb=progress_cb,
+                     cancel_cb=cancel_cb, message_cb=message_cb)
+    for campo in ("hijos", "crudos", "enlaces", "ilegibles", "mtime", "error"):
+        setattr(nodo, campo, getattr(nuevo.raiz, campo))
+    resultado.leidas, resultado.reutilizadas = nuevo.leidas, 0
+    return totalizar(resultado, max_mayores)
 
 
 # ------------------------------------------------------------------------------------------------ treemap
@@ -204,8 +276,12 @@ def squarify(valores: list[float], x: float, y: float, w: float, h: float) -> li
     return rects
 
 
-def dominante(nodo: Nodo, _memo: dict[int, str] = {}) -> str:
-    """La categoría que más bytes ocupa dentro de una carpeta (para colorear las subcarpetas del mapa)."""
+_memo_dominante: dict[int, str] = {}
+
+
+def dominante(nodo: Nodo, _memo: dict[int, str] = _memo_dominante) -> str:
+    """La categoría que más bytes ocupa dentro de una carpeta (para colorear las subcarpetas del mapa). La memoria se
+    vacía al totalizar (un nodo nuevo podría reutilizar el `id` de uno viejo)."""
     clave = id(nodo)
     if clave in _memo:
         return _memo[clave]
@@ -255,4 +331,47 @@ def mapa(nodo: Nodo, ancho: float, alto: float, max_elementos: int = 60, max_hij
                 if sub is not None:
                     d["dominante"] = dominante(sub)
                 salida.append(dict(d, x=dx, y=dy, w=dw, h=dh, nivel=2, fraccion=d["tamano"] / nodo.tamano if nodo.tamano else 0))
+    return salida
+
+
+# ------------------------------------------------------------------------------------------- anillos (sunburst)
+def anillos(nodo: Nodo, niveles: int = 4, minimo: float = 0.004) -> list[dict]:
+    """La vista de anillos (*sunburst*, como Filelight o Baobab) de `nodo`: la carpeta en el centro y, en cada anillo
+    hacia fuera, un nivel más; cada segmento ocupa del círculo la fracción de su tamaño. Cada elemento: nivel (1…
+    `niveles`), inicio y fin (fracción de la vuelta, de 0 a 1), nombre, ruta, tamano, carpeta, categoría (la del archivo
+    por su extensión; la de una carpeta, «carpeta», y su `dominante`) y fraccion (del total de `nodo`). Lo que ocupa
+    menos de `minimo` de la vuelta se junta por anillo en «otros» (gris), para no dibujar hilos."""
+    salida: list[dict] = []
+    total = nodo.tamano
+
+    def bajar(n: Nodo, nivel: int, inicio: float, ancho: float) -> None:
+        if nivel > niveles or n.tamano <= 0 or ancho <= 0:
+            return
+        elementos = [(h.tamano, h) for h in n.hijos if h.tamano > 0] + [(t, (nom, ext)) for nom, t, ext in n.sueltos if t > 0]
+        elementos.sort(key=lambda e: -e[0])
+        x = inicio
+        resto = 0
+        for tamano, cosa in elementos:
+            fr = ancho * tamano / n.tamano
+            if fr < minimo:
+                resto += tamano
+                continue
+            if isinstance(cosa, Nodo):
+                salida.append({"nivel": nivel, "inicio": x, "fin": x + fr, "nombre": cosa.nombre, "ruta": cosa.ruta,
+                               "tamano": tamano, "carpeta": True, "categoria": "carpeta", "dominante": dominante(cosa),
+                               "fraccion": tamano / total if total else 0})
+                bajar(cosa, nivel + 1, x, fr)
+            else:
+                nombre, ext = cosa
+                salida.append({"nivel": nivel, "inicio": x, "fin": x + fr, "nombre": nombre, "ruta": os.path.join(n.ruta, nombre),
+                               "tamano": tamano, "carpeta": False, "categoria": categoria(ext), "dominante": "",
+                               "fraccion": tamano / total if total else 0})
+            x += fr
+        if resto:
+            fr = ancho * resto / n.tamano
+            salida.append({"nivel": nivel, "inicio": x, "fin": x + fr, "nombre": "lo más pequeño", "ruta": n.ruta,
+                           "tamano": resto, "carpeta": False, "categoria": "otros", "dominante": "", "resto": True,
+                           "fraccion": resto / total if total else 0})
+
+    bajar(nodo, 1, 0.0, 1.0)
     return salida

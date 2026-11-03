@@ -1,6 +1,8 @@
-// VistaOperaciones — las escrituras del laboratorio, en seis pasos visibles: elegir la operación (crear carpetas en lote,
-// enlazar con hardlinks las copias de un nombre —la del tema de los sitios—, unir duplicados), y recorrer 1 Plan ·
-// 2 Afectados · 3 Conflictos · 4 Ejecutar (con confirmación) · 5 Verificar · 6 Informe. Nada se escribe hasta el 4.
+// VistaOperaciones — las escrituras del laboratorio, en seis pasos visibles (PasosEscritura de gui-comun): elegir la
+// operación (crear carpetas en lote, enlazar con hardlinks las copias de un nombre —la del tema de los sitios—, unir
+// duplicados, quitarlos a la papelera, renombrar en lote, mover en lote) y recorrer 1 Plan · 2 Afectados · 3 Conflictos ·
+// 4 Ejecutar (con confirmación; quitar duplicados se confirma como eliminación) · 5 Verificar · 6 Informe. Nada se
+// escribe hasta el 4; un conflicto que bloquea (falta `gio`, no existe el destino) no deja ejecutar.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -15,18 +17,23 @@ ColumnLayout {
     property int pasoVisto: 0
     spacing: 0
 
+    readonly property var iconos: ({ carpetas: "folder-new", hardlinks: "insert-link", unir: "insert-link", papelera: "user-trash",
+                                     renombrar: "edit-rename", mover: "transform-move" })
     function plan() {
-        const e = eleccion === "carpetas" ? operacion.planificarCarpetas() : operacion.planificarHardlinks()
+        const e = eleccion === "carpetas" ? operacion.planificarCarpetas() : eleccion === "renombrar" ? operacion.planificarRenombrar()
+                : eleccion === "mover" ? operacion.planificarMover() : operacion.planificarHardlinks()
         if (e) ventana.notificar(e, "aviso")
     }
     function ejecutar() {
         if (!operacion.puedeEjecutar) return
-        ventana.confirmar({ titulo: operacion.titulo, operacion: "escritura", operacionTexto: "Escritura", consecuencias: operacion.consecuencias(),
-                            textoAceptar: "Ejecutar", icono: operacion.tipo === "carpetas" ? "folder-new" : "insert-link" }, () => operacion.ejecutar())
+        const eliminacion = operacion.estadoOperacion === "eliminacion"
+        ventana.confirmar({ titulo: operacion.titulo, operacion: operacion.estadoOperacion, operacionTexto: eliminacion ? "Eliminación" : "Escritura",
+                            consecuencias: operacion.consecuencias(), textoAceptar: eliminacion ? "Mandar a la papelera" : "Ejecutar",
+                            icono: raiz.iconos[operacion.tipo] || "system-run", destructiva: eliminacion }, () => operacion.ejecutar())
     }
     Connections {
         target: raiz.operacion
-        function onCambiada() { raiz.pasoVisto = Math.max(0, Math.min(raiz.operacion.paso, 6) - 1); if (raiz.operacion.tipo) raiz.eleccion = raiz.operacion.tipo === "unir" ? "unir" : raiz.operacion.tipo }
+        function onCambiada() { raiz.pasoVisto = Math.max(0, Math.min(raiz.operacion.paso, 6) - 1); if (raiz.operacion.tipo) raiz.eleccion = raiz.operacion.tipo === "papelera" ? "unir" : raiz.operacion.tipo }
     }
 
     QQC2.ToolBar {
@@ -35,9 +42,11 @@ ColumnLayout {
             anchors.fill: parent
             QQC2.ToolButton { text: "Crear carpetas en lote"; icon.name: "folder-new"; checkable: true; checked: raiz.eleccion === "carpetas"; onClicked: raiz.eleccion = "carpetas" }
             QQC2.ToolButton { text: "Enlazar copias de un nombre"; icon.name: "insert-link"; checkable: true; checked: raiz.eleccion === "hardlinks"; onClicked: raiz.eleccion = "hardlinks" }
-            QQC2.ToolButton { text: "Unir duplicados"; icon.name: "edit-copy"; checkable: true; checked: raiz.eleccion === "unir"; onClicked: raiz.eleccion = "unir" }
+            QQC2.ToolButton { text: "Duplicados"; icon.name: "edit-copy"; checkable: true; checked: raiz.eleccion === "unir"; onClicked: raiz.eleccion = "unir" }
+            QQC2.ToolButton { text: "Renombrar en lote"; icon.name: "edit-rename"; checkable: true; checked: raiz.eleccion === "renombrar"; onClicked: raiz.eleccion = "renombrar" }
+            QQC2.ToolButton { text: "Mover en lote"; icon.name: "transform-move"; checkable: true; checked: raiz.eleccion === "mover"; onClicked: raiz.eleccion = "mover" }
             Item { Layout.fillWidth: true }
-            QQC2.ToolButton { visible: raiz.operacion.hayDeshacer; text: "Deshacer la creación…"; icon.name: "edit-undo"; display: QQC2.AbstractButton.TextBesideIcon; onClicked: studio.acciones.ejecutar("op.deshacer") }
+            QQC2.ToolButton { visible: raiz.operacion.hayDeshacer; text: raiz.operacion.textoDeshacer; icon.name: "edit-undo"; display: QQC2.AbstractButton.TextBesideIcon; onClicked: studio.acciones.ejecutar("op.deshacer") }
         }
     }
 
@@ -57,16 +66,38 @@ ColumnLayout {
         QQC2.Button { visible: raiz.eleccion === "carpetas"; text: "Importar una lista…"; icon.name: "document-import"; onClicked: importar.abrir(studio.espacio.carpeta) }
         QQC2.TextField { visible: raiz.eleccion === "hardlinks"; Kirigami.FormData.label: "Nombre exacto:"; text: raiz.operacion.nombre; onTextEdited: raiz.operacion.nombre = text; placeholderText: "_metadata.yml"; Layout.preferredWidth: Kirigami.Units.gridUnit * 18 }
         QQC2.TextField { visible: raiz.eleccion === "hardlinks"; Kirigami.FormData.label: "Excluir carpetas:"; text: raiz.operacion.exclusiones; onTextEdited: raiz.operacion.exclusiones = text; Layout.preferredWidth: Kirigami.Units.gridUnit * 24 }
-        QQC2.Label { visible: raiz.eleccion === "unir"; text: "Elija en Duplicados un grupo (o todos) y pulse «Unir…»: el plan aparece aquí."; wrapMode: Text.WordWrap; Layout.maximumWidth: Kirigami.Units.gridUnit * 30 }
+        QQC2.Label { visible: raiz.eleccion === "unir"; text: "Elija en Duplicados un grupo (o todos) y pulse «Unir…» (hardlinks) o «Quitar las copias…» (a la papelera): el plan aparece aquí."; wrapMode: Text.WordWrap; Layout.maximumWidth: Kirigami.Units.gridUnit * 30 }
+        QQC2.TextField {
+            visible: raiz.eleccion === "renombrar"; Kirigami.FormData.label: "Buscar (expresión regular):"
+            text: raiz.operacion.buscar; onTextEdited: raiz.operacion.buscar = text; placeholderText: "^IMG_(\\d+)"; font: Kirigami.Theme.fixedWidthFont
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 18
+        }
+        QQC2.TextField {
+            visible: raiz.eleccion === "renombrar"; Kirigami.FormData.label: "Reemplazar por:"
+            text: raiz.operacion.reemplazo; onTextEdited: raiz.operacion.reemplazo = text; placeholderText: "foto-{n}-\\1"; font: Kirigami.Theme.fixedWidthFont
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 18
+        }
+        QQC2.Label { visible: raiz.eleccion === "renombrar"; text: "\\1, \\2… son los grupos; {n} numera (1, 2, 3… con ceros según cuántos sean). Solo se tocan los nombres que cambian."; color: Kirigami.Theme.disabledTextColor; wrapMode: Text.WordWrap; Layout.maximumWidth: Kirigami.Units.gridUnit * 30 }
+        RowLayout {
+            visible: raiz.eleccion === "mover"; Kirigami.FormData.label: "Destino:"
+            QQC2.TextField { text: raiz.operacion.destino; onTextEdited: raiz.operacion.destino = text; placeholderText: "la carpeta adonde van"; Layout.preferredWidth: Kirigami.Units.gridUnit * 22 }
+            QQC2.Button { text: "Elegir…"; icon.name: "folder-open"; onClicked: elegirDestino.abrir(raiz.operacion.destino || studio.espacio.carpeta) }
+        }
+        QQC2.TextField {
+            visible: raiz.eleccion === "renombrar" || raiz.eleccion === "mover"; Kirigami.FormData.label: "Archivos:"
+            text: raiz.operacion.filtro; onTextEdited: raiz.operacion.filtro = text; placeholderText: "*.jpg"; Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+        }
+        QQC2.CheckBox { visible: raiz.eleccion === "renombrar" || raiz.eleccion === "mover"; text: "También en las subcarpetas"; checked: raiz.operacion.recursivo; onToggled: raiz.operacion.recursivo = checked }
         QQC2.Button { visible: raiz.eleccion !== "unir"; text: "Planificar (solo lee)"; icon.name: "view-list-details"; onClicked: raiz.plan() }
     }
 
     Kirigami.Separator { Layout.fillWidth: true; visible: raiz.operacion.paso > 0 }
-    PasosOperacion {
+    PasosEscritura {
         Layout.fillWidth: true
         Layout.margins: Kirigami.Units.smallSpacing
         visible: raiz.operacion.paso > 0
         pasos: raiz.operacion.pasos
+        bloqueado: raiz.operacion.bloqueado
         alcanzado: raiz.operacion.paso
         actual: raiz.pasoVisto
         cuentas: ["", String(raiz.operacion.afectados.filas), String(raiz.operacion.conflictos.filas), raiz.operacion.resultado.hechos !== undefined ? String(raiz.operacion.resultado.hechos) : "",
@@ -98,7 +129,7 @@ ColumnLayout {
             }
         }
         // 2 · afectados
-        ListaRutas { modelo: raiz.operacion.afectados; campo: "accion"; vacio: "Nada que escribir" ; icono: raiz.operacion.tipo === "carpetas" ? "folder-new" : "insert-link" }
+        ListaRutas { modelo: raiz.operacion.afectados; campo: "accion"; vacio: "Nada que escribir" ; icono: raiz.iconos[raiz.operacion.tipo] || "system-run" }
         // 3 · conflictos
         ListaRutas { modelo: raiz.operacion.conflictos; campo: "motivo"; vacio: "Sin conflictos"; icono: "dialog-warning"; color: Kirigami.Theme.neutralTextColor }
         // 4 · ejecutar
@@ -138,6 +169,7 @@ ColumnLayout {
         icon.name: "view-list-details"
     }
 
+    ElegirCarpeta { id: elegirDestino; titulo: "La carpeta adonde se mueven"; onElegida: ruta => raiz.operacion.destino = ruta }
     ElegirArchivos {
         id: importar
         titulo: "Importar una lista de carpetas"
@@ -164,7 +196,7 @@ ColumnLayout {
             contentItem: RowLayout {
                 Kirigami.Icon { source: f.model.ok === false ? "emblem-error" : lista.icono; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
                 QQC2.Label { text: f.model.rel; elide: Text.ElideMiddle; Layout.fillWidth: true; font.family: Kirigami.Theme.fixedWidthFont.family }
-                QQC2.Label { text: f.model[lista.campo] || ""; color: f.model.ok === false ? Kirigami.Theme.negativeTextColor : lista.color; elide: Text.ElideRight; Layout.maximumWidth: Kirigami.Units.gridUnit * 24 }
+                QQC2.Label { text: (f.model[lista.campo] || "") + (lista.campo === "accion" && f.model.detalle ? " " + f.model.detalle : ""); color: f.model.ok === false ? Kirigami.Theme.negativeTextColor : lista.color; elide: Text.ElideRight; Layout.maximumWidth: Kirigami.Units.gridUnit * 24 }
             }
         }
         Kirigami.PlaceholderMessage { anchors.centerIn: parent; visible: lista.count === 0; text: lista.vacio }

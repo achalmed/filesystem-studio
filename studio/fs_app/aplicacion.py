@@ -96,6 +96,9 @@ def construir(app: Aplicacion) -> dict:
     # --- Laboratorio
     acciones.registrar("lab.analizar", "&Analizar", "view-refresh", "F5", "Laboratorio", al_disparar=laboratorio.analizar, operacion="lectura",
                        descripcion="Recorre la carpeta: tamaños, tipos, enlaces (cada inodo una vez, como du)")
+    acciones.registrar("lab.actualizar", "Actualizar &lo que cambió", "view-refresh", "Shift+F5", "Laboratorio", al_disparar=laboratorio.actualizar,
+                       operacion="lectura", descripcion="Lee del disco solo las carpetas con cambios (algo creado, borrado o renombrado "
+                                                         "dentro); lo editado en su sitio, con «Reanalizar esta carpeta» o el análisis completo")
     acciones.registrar("lab.duplicados", "Buscar &duplicados", "edit-copy", "Ctrl+Shift+D", "Laboratorio", operacion="lectura",
                        al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "duplicados"}), laboratorio.buscarDuplicados(4)),
                        descripcion="Archivos de contenido idéntico (tamaño, 64 KiB, SHA-256), desde 4 KiB")
@@ -110,11 +113,14 @@ def construir(app: Aplicacion) -> dict:
     acciones.registrar("op.ejecutar", "&Ejecutar la operación planificada…", "system-run", "Ctrl+Return", "Operación", habilitada=False,
                        al_disparar=pedir("ejecutar"), operacion="escritura",
                        descripcion="El paso 4: escribe lo planificado tras confirmar; luego verifica y deja el informe")
-    acciones.registrar("op.deshacer", "&Deshacer la creación de carpetas", "edit-undo", StandardKey.Undo, "Operación", habilitada=False,
+    acciones.registrar("op.deshacer", "&Deshacer la última operación", "edit-undo", StandardKey.Undo, "Operación", habilitada=False,
                        al_disparar=operacion.deshacer, operacion="eliminacion",
-                       consecuencias=lambda: (f"Se borran las {len(operacion._deshacer)} carpeta(s) que creó la última operación, solo las "
+                       consecuencias=lambda: (f"Los {len(operacion._deshacer_pares)} archivo(s) renombrados o movidos por la última operación "
+                                              "vuelven a su nombre y su carpeta de antes, solo los que tengan ese nombre libre."
+                                              if operacion._deshacer_pares else
+                                              f"Se borran las {len(operacion._deshacer)} carpeta(s) que creó la última operación, solo las "
                                               "que sigan vacías; las que ya tienen algo se dejan."),
-                       descripcion="Borra las carpetas creadas por la última operación, solo si siguen vacías")
+                       descripcion="Borra las carpetas creadas (si siguen vacías) o devuelve a su nombre lo renombrado o movido")
     acciones.registrar("op.descartar", "Descartar el &plan", "edit-clear", None, "Operación", al_disparar=operacion.descartar)
     # --- Ver
     for i, (nombre, texto, icono) in enumerate((("mapa", "&Mapa", "office-chart-pie"), ("extensiones", "&Extensiones", "office-chart-bar"),
@@ -135,7 +141,7 @@ def construir(app: Aplicacion) -> dict:
     acciones.definir_menus([
         ("&Archivo", ["archivo.abrir_carpeta", "archivo.subir", "archivo.inicio", "archivo.favorita", "|", "archivo.dolphin",
                       "archivo.terminal", "archivo.copiar", "|", "app.salir"]),
-        ("&Laboratorio", ["lab.analizar", "lab.duplicados", "lab.hardlinks", "|", "lab.informe", "|", "lab.ocultos"]),
+        ("&Laboratorio", ["lab.analizar", "lab.actualizar", "lab.duplicados", "lab.hardlinks", "|", "lab.informe", "|", "lab.ocultos"]),
         ("&Operación", ["op.ejecutar", "op.deshacer", "op.descartar"]),
         ("&Ver", [f"ver.instr.{n}" for n in ("mapa", "extensiones", "duplicados", "enlaces", "comparar", "operaciones", "informes")]
                  + ["|", "ver.salida", "ventana.pantalla_completa"]),
@@ -150,6 +156,7 @@ def construir(app: Aplicacion) -> dict:
         acciones.habilitar("op.deshacer", operacion.hayDeshacer and not tareas.activa)
         acciones.habilitar("op.descartar", operacion.paso > 0)
         acciones.habilitar("lab.analizar", not tareas.activa)
+        acciones.habilitar("lab.actualizar", not tareas.activa)
         acciones.marcar("archivo.favorita", espacio.esFavorita)
     operacion.cambiada.connect(estado)
     tareas.cambiada.connect(estado)

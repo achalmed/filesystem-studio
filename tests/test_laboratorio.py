@@ -250,3 +250,173 @@ def test_operacion_hardlinks_y_union_verificadas_por_inodo(app, lab):
     l.buscarDuplicados(1)
     _esperar(app, tareas)
     assert not l.hayDuplicados and op.planificarUnion([])
+
+
+# --------------------------------------------------------------------- pendientes del 2026-11-03
+def test_analisis_incremental_reutiliza_lo_que_no_cambio(tmp_path):
+    from fs_app.services import analisis
+    raiz = arbol_de_prueba(tmp_path / "trabajo")
+    (raiz / "hondo" / "a" / "b").mkdir(parents=True)
+    (raiz / "hondo" / "a" / "b" / "x.bin").write_bytes(b"x" * 1000)
+    primero = analisis.escanear(str(raiz))
+    assert primero.leidas > 3 and primero.reutilizadas == 0
+    # nada cambió: todo se reutiliza y las cifras son las mismas
+    segundo = analisis.escanear(str(raiz), previo=primero)
+    assert segundo.leidas == 0 and segundo.reutilizadas == primero.leidas
+    assert (segundo.raiz.tamano, segundo.raiz.archivos, segundo.raiz.carpetas) == (primero.raiz.tamano, primero.raiz.archivos, primero.raiz.carpetas)
+    assert segundo.extensiones == primero.extensiones and segundo.mayores == primero.mayores
+    # un archivo nuevo en una carpeta honda: se lee solo esa carpeta
+    (raiz / "hondo" / "a" / "b" / "nuevo.csv").write_bytes(b"1" * 4000)
+    tercero = analisis.escanear(str(raiz), previo=segundo)
+    assert tercero.leidas == 1 and tercero.raiz.tamano == primero.raiz.tamano + 4000
+    assert tercero.buscar(str(raiz / "hondo")).tamano == 5000 and tercero.extensiones["csv"][1] >= 4000
+    # editado en su sitio: la carpeta no cambia de fecha (el incremental no lo ve) … y reanalizar la rama sí
+    os.utime(raiz / "hondo" / "a" / "b", ns=(1, tercero.buscar(str(raiz / "hondo" / "a" / "b")).mtime))
+    (raiz / "hondo" / "a" / "b" / "x.bin").write_bytes(b"x" * 3000)
+    os.utime(raiz / "hondo" / "a" / "b", ns=(1, tercero.buscar(str(raiz / "hondo" / "a" / "b")).mtime))
+    cuarto = analisis.escanear(str(raiz), previo=tercero)
+    assert cuarto.raiz.tamano == tercero.raiz.tamano                     # el límite documentado
+    analisis.reescanear(cuarto, str(raiz / "hondo"))
+    assert cuarto.raiz.tamano == tercero.raiz.tamano + 2000 and cuarto.buscar(str(raiz / "hondo")).tamano == 7000
+    # otras opciones (sin ocultos): no se reutiliza un análisis hecho con otras
+    assert analisis.escanear(str(raiz), ocultos=False, previo=cuarto).reutilizadas == 0
+
+
+def test_hardlinks_una_vez_tras_reanalizar_una_rama(tmp_path):
+    from fs_app.services import analisis
+    raiz = tmp_path / "r"
+    (raiz / "a").mkdir(parents=True)
+    (raiz / "b").mkdir()
+    (raiz / "a" / "f.bin").write_bytes(b"z" * 5000)
+    os.link(raiz / "a" / "f.bin", raiz / "b" / "g.bin")
+    a = analisis.escanear(str(raiz))
+    assert a.raiz.tamano == 5000 and a.ahorro_hardlinks == 5000
+    analisis.reescanear(a, str(raiz / "b"))
+    assert a.raiz.tamano == 5000 and a.ahorro_hardlinks == 5000          # la rama releída no cuenta dos veces el inodo
+
+
+def test_anillos_reparten_la_vuelta():
+    from fs_app.services import analisis
+    hoja = analisis.Nodo("h", "/r/a/h", tamano=300, sueltos=[("x.pdf", 300, "pdf")])
+    a = analisis.Nodo("a", "/r/a", tamano=600, hijos=[hoja], sueltos=[("y.png", 300, "png")])
+    raiz = analisis.Nodo("r", "/r", tamano=1000, hijos=[a], sueltos=[("z.csv", 399, "csv"), ("w.txt", 1, "txt")])
+    s = analisis.anillos(raiz, minimo=0.01)
+    nivel1 = [x for x in s if x["nivel"] == 1]
+    assert [x["nombre"] for x in nivel1] == ["a", "z.csv", "lo más pequeño"]          # w.txt (0,1 %) va junto
+    assert abs(nivel1[0]["fin"] - 0.6) < 1e-9 and abs(nivel1[-1]["fin"] - 1.0) < 1e-9
+    nivel2 = [x for x in s if x["nivel"] == 2]
+    assert [x["nombre"] for x in nivel2] == ["h", "y.png"] and abs(nivel2[-1]["fin"] - 0.6) < 1e-9   # dentro de «a»
+    assert nivel2[0]["carpeta"] and nivel2[1]["categoria"] == "imagenes"
+    assert [x["nombre"] for x in s if x["nivel"] == 3] == ["x.pdf"]
+    assert analisis.anillos(raiz, niveles=1)[-1]["nivel"] == 1
+
+
+@requiere_binding
+def test_laboratorio_actualizar_reanalizar_y_anillos(app, lab):
+    l, raiz, tareas = lab["lab"], lab["raiz"], lab["tareas"]
+    l.analizar()
+    _esperar(app, tareas)
+    total = l._analisis.raiz.tamano
+    assert l.anillos() and abs(max(s["fin"] for s in l.anillos() if s["nivel"] == 1) - 1.0) < 1e-6
+    l.irA(str(raiz / "datos"))
+    (raiz / "datos" / "nuevo.bin").write_bytes(b"n" * 2500)
+    l.actualizar()
+    _esperar(app, tareas)
+    assert l._analisis.raiz.tamano == total + 2500 and l._analisis.reutilizadas > 0
+    assert l.actual == str(raiz / "datos")                               # se queda en la carpeta en que estaba
+    l.reanalizarCarpeta(str(raiz / "datos"))
+    _esperar(app, tareas)
+    assert l._analisis.raiz.tamano == total + 2500 and l.actual == str(raiz / "datos")
+    # el árbol se ordena por cabecera con los valores crudos (tamaño), no por el texto («9 KB» > «10 MB»)
+    l.arbol.ordenar(1, True)
+    raiz_indice = l.arbol.index(0, 0)
+    tamanos = [l.arbol.datos(l.arbol.index(i, 0, raiz_indice))["tamano"] for i in range(l.arbol.rowCount(raiz_indice))]
+    assert tamanos == sorted(tamanos, reverse=True)
+
+
+@requiere_binding
+def test_quitar_duplicados_a_la_papelera_en_seis_pasos(app, lab, monkeypatch):
+    """Con la papelera de una carpeta temporal (XDG_DATA_HOME): la copia sobrante va a ella y la primera se conserva."""
+    import shutil
+    if not shutil.which("gio"):
+        pytest.skip("sin gio")
+    op, l, raiz, tareas = lab["op"], lab["lab"], lab["raiz"], lab["tareas"]
+    monkeypatch.setenv("XDG_DATA_HOME", str(lab["tmp"] / "datos"))
+    l.buscarDuplicados(1)
+    _esperar(app, tareas)
+    assert op.planificarPapelera([]) == ""
+    assert op.tipo == "papelera" and op.estadoOperacion == "eliminacion" and op.puedeEjecutar
+    assert [a["rel"] for a in op.afectados.todas()] == ["respaldo/panel (copia).csv"]
+    assert "papelera" in op.consecuencias() and "se conserva una copia" in op.consecuencias()
+    op.ejecutar()
+    _esperar(app, tareas)
+    assert not (raiz / "respaldo" / "panel (copia).csv").exists() and (raiz / "datos" / "panel.csv").is_file()
+    assert op.resultado["verificado"] and op.paso == 6 and "papelera" in op.informe
+    papelera = lab["tmp"] / "datos" / "Trash" / "files"
+    assert [p.name for p in papelera.iterdir()] == ["panel (copia).csv"]                 # recuperable
+
+
+@requiere_binding
+def test_papelera_bloqueada_sin_gio_y_hardlink_de_la_conservada(app, lab, tmp_path, monkeypatch):
+    from fs_app.services import pasos
+    a, b = tmp_path / "a.txt", tmp_path / "b.txt"
+    a.write_text("x", encoding="utf-8")
+    os.link(a, b)
+    monkeypatch.setattr(pasos.shutil, "which", lambda _n: None)
+    plan = pasos.planificar_papelera(str(tmp_path), [{"conservar": str(a), "tamano": 1, "quitar": [[str(b)], [str(tmp_path / "no")]]}])
+    assert plan.bloqueado and not plan.afectados
+    motivos = " ".join(c["motivo"] for c in plan.conflictos)
+    assert "gio" in motivos and "hardlink de la que se conserva" in motivos and "ya no existe" in motivos
+
+
+@requiere_binding
+def test_renombrar_en_lote_con_conflictos_y_deshacer(app, lab):
+    op, raiz, tareas = lab["op"], lab["raiz"], lab["tareas"]
+    fotos = raiz / "fotos"
+    fotos.mkdir()
+    for n in ("IMG_001.jpg", "IMG_002.jpg", "IMG_003.jpg", "nota.txt"):
+        (fotos / n).write_text(n, encoding="utf-8")
+    (fotos / "viaje-2.jpg").write_text("ya estaba", encoding="utf-8")
+    lab["espacio"].fijarCarpeta(str(fotos))
+    op.buscar, op.reemplazo, op.filtro = r"^IMG_0*(\d+)", r"viaje-\1", "*.jpg"
+    assert op.planificarRenombrar() == ""
+    assert op.tipo == "renombrar" and sorted(a["rel"] for a in op.afectados.todas()) == ["IMG_001.jpg", "IMG_003.jpg"]
+    assert [c["rel"] for c in op.conflictos.todas()] == ["IMG_002.jpg"]                    # viaje-2.jpg ya existe
+    op.ejecutar()
+    _esperar(app, tareas)
+    assert sorted(p.name for p in fotos.iterdir()) == ["IMG_002.jpg", "nota.txt", "viaje-1.jpg", "viaje-2.jpg", "viaje-3.jpg"]
+    assert op.resultado["verificado"] and op.hayDeshacer and "renombrado" in op.textoDeshacer
+    op.deshacer()
+    _esperar(app, tareas)
+    assert sorted(p.name for p in fotos.iterdir()) == ["IMG_001.jpg", "IMG_002.jpg", "IMG_003.jpg", "nota.txt", "viaje-2.jpg"]
+    assert not op.hayDeshacer
+    # la numeración {n}, con ceros según cuántos sean; un patrón no válido se explica
+    op.buscar, op.reemplazo, op.filtro = r"^.*$", "foto-{n}.jpg", "IMG_*"
+    assert op.planificarRenombrar() == ""
+    assert [a["detalle"] for a in op.afectados.todas()] == ["→ foto-1.jpg", "→ foto-2.jpg", "→ foto-3.jpg"]
+    op.buscar = "("
+    assert "no son válidos" in op.planificarRenombrar()
+
+
+@requiere_binding
+def test_mover_en_lote_y_destino_que_falta(app, lab):
+    op, raiz, tareas = lab["op"], lab["raiz"], lab["tareas"]
+    origen = raiz / "bandeja"
+    (origen / "sub").mkdir(parents=True)
+    for n in ("a.pdf", "b.pdf", "c.txt", "sub/d.pdf"):
+        (origen / n).write_text(n, encoding="utf-8")
+    destino = raiz / "archivados"
+    lab["espacio"].fijarCarpeta(str(origen))
+    op.filtro, op.destino, op.recursivo = "*.pdf", str(destino), True
+    assert op.planificarMover() == "" and op.bloqueado and not op.puedeEjecutar         # el destino no existe
+    destino.mkdir()
+    (destino / "b.pdf").write_text("ya", encoding="utf-8")
+    assert op.planificarMover() == ""
+    assert sorted(a["rel"] for a in op.afectados.todas()) == ["a.pdf", "sub/d.pdf"] and [c["rel"] for c in op.conflictos.todas()] == ["b.pdf"]
+    op.ejecutar()
+    _esperar(app, tareas)
+    assert sorted(p.name for p in destino.iterdir()) == ["a.pdf", "b.pdf", "d.pdf"] and (origen / "b.pdf").exists()
+    assert op.resultado["verificado"]
+    op.deshacer()
+    _esperar(app, tareas)
+    assert (origen / "a.pdf").exists() and (origen / "sub" / "d.pdf").exists() and sorted(p.name for p in destino.iterdir()) == ["b.pdf"]
