@@ -37,6 +37,7 @@ def main() -> int:
     parser.add_argument("--instrumento", default="mapa", help="mapa · extensiones · duplicados · enlaces · comparar · operaciones · informes")
     parser.add_argument("--muestra", action="store_true", help="la carpeta inventada de muestra.py, con HOME temporal")
     parser.add_argument("--entrar", default="", help="carpeta (relativa) en la que entra el mapa")
+    parser.add_argument("--ver", default="", choices=("", "estructura"), help="en Informes: el árbol de la carpeta con sus opciones")
     parser.add_argument("--operacion", default="", choices=("", "carpetas", "hardlinks", "unir", "papelera", "renombrar"), help="planifica esa operación")
     parser.add_argument("--paso", type=int, default=-1, help="el paso de la operación que se muestra (0…5)")
     parser.add_argument("--paleta", default=None, help="abre la paleta de órdenes con este texto")
@@ -105,7 +106,9 @@ def main() -> int:
         pasos.append(hl.detectar)
     if args.instrumento == "comparar":
         pasos.append(lambda: lab.comparar(carpeta + "-v2", False))
-    if args.instrumento == "informes":
+    if args.instrumento == "informes" and args.ver == "estructura":
+        pasos.append(lambda: (interfaz.pedir.emit("instrumento", {"nombre": "informes", "ver": "estructura"}), piezas["arbol"].ejecutar()))
+    elif args.instrumento == "informes":
         pasos.append(lab.generarInforme)
     if args.operacion == "carpetas":
         op.lista = "capitulos/anexos\nfiguras/finales\ndatos/externos\ncapitulos\n../fuera"

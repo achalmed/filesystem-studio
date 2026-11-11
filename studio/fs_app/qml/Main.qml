@@ -57,7 +57,7 @@ VentanaBase {
         function onPedir(nombre, datos) {
             switch (nombre) {
             case "carpeta": selectorCarpeta.abrir(ventana.espacio.carpeta); break
-            case "instrumento": ventana.instrumento = datos.nombre; break
+            case "instrumento": ventana.instrumento = datos.nombre; if (datos.ver) vistaInformes.viendo = datos.ver; break
             case "salida": ventana.mostrarSalida = !ventana.mostrarSalida; break
             case "ejecutar": ventana.instrumento = "operaciones"; vistaOperaciones.ejecutar(); break
             case "paleta": ventana.paleta.abrir(datos.texto || ""); break
@@ -151,7 +151,7 @@ VentanaBase {
             VistaEnlaces { laboratorio: ventana.lab }
             VistaComparar { laboratorio: ventana.lab }
             VistaOperaciones { id: vistaOperaciones; operacion: studio.operacion; ventana: ventana }
-            VistaInformes { laboratorio: ventana.lab }
+            VistaInformes { id: vistaInformes; laboratorio: ventana.lab }
         }
         PanelInferior {
             id: salida

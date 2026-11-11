@@ -22,6 +22,26 @@ COLUMNAS_DETECTAR = ("Conjunto / ruta", "Inodo", "Enlaces", "Tamaño", "Ahorro")
 COLUMNAS_CREAR = ("Grupo / ruta", "Estado")
 
 
+_MAXIMO_CONSOLA = 50          # conjuntos que se listan en la consola; los demás, solo en la tabla
+
+
+def _detectar_y_armar(carpeta: str, minimo: int, progress_cb=None, cancel_cb=None, message_cb=None) -> tuple[DetectionResult, list[dict]]:
+    """En el hilo de la tarea: la detección y los nodos del árbol (miles de diccionarios que no deben armarse en el
+    hilo de la interfaz)."""
+    r = hardlink_service.detect_hardlinks(carpeta, minimo, progress_cb=progress_cb, cancel_cb=cancel_cb, message_cb=message_cb)
+    nodos = []
+    for n, g in enumerate(r.groups, start=1):
+        principal = os.path.relpath(g.paths[0], r.directory)
+        hijos = [{"valores": [os.path.relpath(p, r.directory), "", "", "", ""], "icono": "text-x-generic", "ruta": p} for p in g.paths]
+        fuera = g.nlinks - len(g.paths)
+        if fuera > 0:
+            hijos.append({"valores": [f"⚠ {fuera} enlace(s) fuera del directorio analizado", "", "", "", ""], "nivel": "neutro", "icono": "dialog-warning"})
+        nodos.append({"valores": [f"Conjunto {n} — {principal}", str(g.inode), str(g.nlinks), format_size(g.size), format_size(g.saved_bytes)],
+                      "icono": "link", "nivel": "positivo", "inodo": g.inode, "enlaces": g.nlinks, "tamano": format_size(g.size),
+                      "ahorro": format_size(g.saved_bytes), "rutas": list(g.paths), "fuera": fuera, "ruta": g.paths[0], "hijos": hijos})
+    return r, nodos
+
+
 class Hardlinks(QObject):
     cambiado = Signal()
     deteccionCambiada = Signal()
@@ -131,28 +151,26 @@ class Hardlinks(QObject):
         if not os.path.isdir(carpeta):
             self.aviso.emit("Selecciona una carpeta de trabajo válida.", "aviso")
             return
-        self.tareas.funcion(f"Detectando hardlinks en {self.espacio.nombreCarpeta}", hardlink_service.detect_hardlinks, carpeta,
+        self.tareas.funcion(f"Detectando hardlinks en {self.espacio.nombreCarpeta}", _detectar_y_armar, carpeta,
                             self._minimo, al_terminar=self._detectado, al_fallar=lambda e: self.aviso.emit(f"La detección falló: {e}", "error"))
 
-    def _detectado(self, r: DetectionResult) -> None:
+    def _detectado(self, resultado: tuple[DetectionResult, list[dict]]) -> None:
+        r, nodos = resultado
         self._deteccion = r
-        nodos = []
-        for n, g in enumerate(r.groups, start=1):
-            principal = os.path.relpath(g.paths[0], r.directory)
-            hijos = [{"valores": [os.path.relpath(p, r.directory), "", "", "", ""], "icono": "text-x-generic", "ruta": p} for p in g.paths]
-            fuera = g.nlinks - len(g.paths)
-            if fuera > 0:
-                hijos.append({"valores": [f"⚠ {fuera} enlace(s) fuera del directorio analizado", "", "", "", ""], "nivel": "neutro", "icono": "dialog-warning"})
-            nodos.append({"valores": [f"Conjunto {n} — {principal}", str(g.inode), str(g.nlinks), format_size(g.size), format_size(g.saved_bytes)],
-                          "icono": "link", "nivel": "positivo", "inodo": g.inode, "enlaces": g.nlinks, "tamano": format_size(g.size),
-                          "ahorro": format_size(g.saved_bytes), "rutas": list(g.paths), "fuera": fuera, "ruta": g.paths[0], "hijos": hijos})
         self._deteccion_modelo.poner(nodos)
         self._resumen_deteccion = (f"Conjuntos: {len(r.groups)} · Espacio usado: {format_size(r.total_space_used)} · "
                                    f"Espacio ahorrado: {format_size(r.total_space_saved)} · Archivos revisados: {r.scanned_files:,}")
         self.deteccionCambiada.emit()
+        # Una sola escritura: cada `escribir` rehace el texto entero del panel inferior, y una carpeta con
+        # node_modules de pnpm trae decenas de miles de conjuntos (la ventana se colgaba). La lista completa está en
+        # la tabla y en la exportación; aquí, el resumen y los primeros.
+        lineas = [f"conjunto {n}: inodo {g.inode} · {g.nlinks} enlaces · {format_size(g.size)} · {os.path.relpath(g.paths[0], r.directory)}"
+                  for n, g in enumerate(r.groups[:_MAXIMO_CONSOLA], start=1)]
+        if len(r.groups) > _MAXIMO_CONSOLA:
+            lineas.append(f"… y {len(r.groups) - _MAXIMO_CONSOLA:,} conjunto(s) más: la lista completa está en la tabla y en «Exportar…»")
         self.consola.escribir(self._resumen_deteccion, "ok")
-        for n, g in enumerate(r.groups, start=1):
-            self.consola.escribir(f"conjunto {n}: inodo {g.inode} · {g.nlinks} enlaces · {format_size(g.size)} · {os.path.relpath(g.paths[0], r.directory)}", "out")
+        if lineas:
+            self.consola.escribir("\n".join(lineas), "out")
         self.espacio.fijarContexto(self._resumen_deteccion)
         self.espacio.registrar("Hardlinks", f"Detección: {len(r.groups)} conjunto(s)", r.directory)
 

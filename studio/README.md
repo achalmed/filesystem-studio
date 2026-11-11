@@ -43,7 +43,7 @@ categorías de archivo se derivan del acento del tema).
 | Enlaces (Ctrl+4) | los conjuntos de hardlinks (inodo, nombres, tamaño, ahorro; reporte de auditoría; exportar CSV/JSON) y los enlaces simbólicos (destino, roto, fuera de la carpeta) |
 | Comparar (Ctrl+5) | la carpeta de análisis (A) y otra (B) lado a lado: solo en A, solo en B, distinto, igual, mismo inodo; por tamaño y fecha o por contenido; filtros con recuento |
 | Operaciones (Ctrl+6) | crear carpetas en lote (con importar una lista y deshacer), enlazar con hardlinks las copias de un nombre (la herramienta del tema de los sitios), unir duplicados o quitarlos a la papelera, **renombrar en lote** (expresión regular y numeración) y **mover en lote** (los dos se deshacen); en seis pasos: Plan · Afectados · Conflictos · Ejecutar (Ctrl+Intro, confirmado) · Verificar (en el disco, aparte del éxito) · Informe (Markdown en la carpeta de reportes) |
-| Informes (Ctrl+7) | el informe de auditoría de la carpeta (tamaños, tipos, duplicados, enlaces) · la estructura (`script_proyect_tree`, vista previa y `estructura.txt`) · los reportes anteriores (abrir, Dolphin, quitar de la lista) |
+| Informes (Ctrl+7) | el informe de auditoría de la carpeta (tamaños, tipos, duplicados, enlaces) · el **árbol de la carpeta** (también Herramientas › Árbol de la carpeta): profundidad, formato (txt, md, json), tamaños y fechas, exclusiones; vista previa, guardar `estructura.<formato>` en la carpeta, exportar, y el modo Proyectos (`script_proyect_tree` por grupo, en simulación por omisión) · los reportes anteriores (abrir, Dolphin, quitar de la lista) |
 | salida (F4) | Salida · Registro de cada operación |
 | paleta (Ctrl+Alt+I · Ctrl+K) | cualquier orden o «Carpeta favorita: <nombre>» |
 

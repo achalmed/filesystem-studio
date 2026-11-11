@@ -132,8 +132,8 @@ def construir(app: Aplicacion) -> dict:
     acciones.registrar("ver.salida", "&Salida", "utilities-terminal", "F4", "Ver", marcable=True, al_disparar=lambda *_: interfaz.pedir.emit("salida", {}),
                        descripcion="La salida de cada operación y el registro")
     # --- Herramientas
-    acciones.registrar("herr.proyectos", "Estructura de la carpeta (&árbol)", "view-list-tree", None, "Herramientas", operacion="lectura",
-                       al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "informes"}), arbol.ejecutar()))
+    acciones.registrar("herr.proyectos", "&Árbol de la carpeta (estructura)", "view-list-tree", None, "Herramientas", operacion="lectura",
+                       al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "informes", "ver": "estructura"}), arbol.ejecutar()))
     # --- Ayuda
     acciones.registrar("ayuda.manual", "&Manual de Filesystem Studio", "help-contents", StandardKey.HelpContents, "Ayuda",
                        al_disparar=lambda *_: app.escritorio.abrirConAplicacion(str(REPO / "studio" / "README.md")))
