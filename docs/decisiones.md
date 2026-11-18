@@ -49,3 +49,38 @@ genera en una tarea y se guarda en la carpeta de reportes (N-16). Nada cambia en
 CLI (decisión 2026-10-08: el tema de los 12 sitios). Lo que el marco necesitó (`ArbolDatos`, `CampoRuta`,
 `ModeloTabla`, `ModeloArbol`, anchos de columna recordados) es de `gui-comun` 2.1.0. El studio corre con
 `/usr/bin/python3`: el Qt del sistema es el que trae Kirigami.
+
+**6. La forma propia, como Filelight: los anillos mandan y la operación va abajo en sus seis pasos** (2026-11-18,
+rediseño visual de los diez programas que el autor aprobó ese día con sus maquetas «con identidad propia»; cada
+programa conserva su forma, nada se homogeneiza). Lo que se decidió y por qué:
+
+- **Los anillos del espacio son la vista por omisión** (`AnillosEspacio`, ajuste nuevo `mapa/vista`, para que una
+  preferencia vieja de rectángulos no lo tape) y ocupan el centro; tocar un anillo entra en esa carpeta y el centro
+  sube. El treemap, el árbol de carpetas (plegado por omisión) y colorear por tipo con su leyenda siguen a un clic: no
+  se quita ninguna función.
+- **Por carpeta, como Filelight**: cada elemento del primer anillo toma un color de `PaletaCategorica` (el acento del
+  tema girado en séptimos) y lo que cuelga de él lo hereda, más tenue hacia fuera. `analisis.anillos` da a cada
+  segmento su `rama` y el laboratorio la da a cada fila de lo más pesado (con el mismo umbral, `MINIMO_ANILLO`), así
+  la barra de la derecha lleva el color de su segmento y la lista hace de leyenda.
+- **Arriba, la ruta como migas** en la cabecera de la ventana (antes, dentro del mapa), con las cifras a su derecha;
+  tocar una miga entra en esa carpeta y vuelve al mapa.
+- **Abajo, la operación en sus seis pasos, en todas las vistas** (`BandaOperacion`, sobre `PasosEscritura` de
+  gui-comun, con los nombres pasados por `pasos`, sin tocar el componente común): **Planear · Simular · Respaldar ·
+  Aplicar · Verificar · Deshacer**, los de la regla del espacio de trabajo (simular, respaldar, aplicar, verificar;
+  N 5.10) en lugar de Plan · Afectados · Conflictos · Ejecutar · Verificar · Informe. Simular junta afectados y
+  conflictos (el plan es la simulación); **Respaldar dice con qué se vuelve atrás antes de escribir**: la papelera
+  (quitar duplicados), el nombre o la carpeta de antes (renombrar, mover), las carpetas creadas (crear en lote) y, en
+  los hardlinks, que no hace falta copia porque solo se enlaza contenido idéntico por SHA-256. No se añadió una copia
+  de seguridad que no existía: el paso nombra el respaldo real de cada operación. Planear, simular y respaldar quedan
+  hechos con el plan (`Operacion.alcanzado`); el informe pasa al paso Verificar; Deshacer queda hecho solo si se
+  deshizo entero.
+- **Duplicados y Hardlinks, vistas propias**: «Enlaces» se parte en Hardlinks (con «Enlazar copias de un nombre…»,
+  que lleva a la operación) y Simbólicos. Ocho instrumentos (Ctrl+1…8); la orden vieja «enlaces» lleva a Hardlinks.
+- **Cero colores, radios y medidas propios** en QML (los `radius` y márgenes fijos que quedaban, retirados). El
+  resumen de Duplicados y el veredicto de la verificación dejan de ser `InlineMessage` (son resultados, no avisos): una
+  línea con el color de estado. Los avisos sin decisión van a las notificaciones de KDE por `Mensajes`; además, una
+  lectura larga (analizar, buscar duplicados, detectar hardlinks: más de 5 s) que termina con la ventana sin foco
+  también notifica, porque la base solo avisa las escrituras.
+- Verificado sobre la muestra (`capturar.py --muestra`, `HOME` temporal) en Lliphi Claro y Oscuro, y el cambio de claro
+  a oscuro con la ventana abierta en un bus de sesión propio (`dbus-run-session`, `kdeglobals` temporal): todo lo que
+  pinta el studio, anillos incluidos, cambia sin reiniciar. El escritorio del autor no se tocó.

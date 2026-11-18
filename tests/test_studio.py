@@ -116,7 +116,7 @@ def test_abre_y_cierra_su_ventana(tmp_path):
               "archivo.copiar", "lab.analizar", "lab.duplicados", "lab.hardlinks", "lab.informe", "lab.ocultos", "op.ejecutar",
               "op.deshacer", "op.descartar", "ver.salida", "herr.proyectos", "ventana.paleta", "app.ajustes", "app.acerca", "app.salir"):
         assert n in datos["acciones"], n
-    for i, h in enumerate(("mapa", "extensiones", "duplicados", "enlaces", "comparar", "operaciones", "informes"), start=1):
+    for i, h in enumerate(("mapa", "extensiones", "duplicados", "hardlinks", "simbolicos", "comparar", "operaciones", "informes"), start=1):
         assert datos["atajos"][f"ver.instr.{h}"] == f"Ctrl+{i}", h
     assert not {"ventana.navegacion", "ventana.detalles", "ventana.inferior"} & set(datos["acciones"])
     assert datos["menus"] == ["&Archivo", "&Laboratorio", "&Operación", "&Ver", "&Herramientas", "A&justes", "Ay&uda"]
@@ -138,7 +138,8 @@ def test_main_smoke(tmp_path):
 COMPONENTES = sorted((p.parent.name, p.stem) for p in QML.glob("*/*.qml"))
 # lo que cada componente necesita (2026-11-02: reciben su controlador y, si confirman, la ventana)
 _LAB = "laboratorio: studio.laboratorio"
-PROPIEDADES = {"VistaMapa": _LAB, "VistaExtensiones": _LAB, "VistaDuplicados": _LAB, "VistaEnlaces": _LAB, "VistaComparar": _LAB,
+PROPIEDADES = {"VistaMapa": _LAB, "VistaExtensiones": _LAB, "VistaDuplicados": _LAB, "VistaHardlinks": _LAB, "VistaSimbolicos": _LAB,
+               "VistaComparar": _LAB, "BandaOperacion": "operacion: studio.operacion; acciones: studio.acciones",
                "VistaInformes": _LAB, "MapaEspacio": _LAB + "; width: 400; height: 300",
                "AnillosEspacio": _LAB + "; width: 400; height: 300",
                "VistaOperaciones": "operacion: studio.operacion; ventana: ventana"}

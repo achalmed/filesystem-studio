@@ -50,7 +50,8 @@ class Laboratorio(QObject):
         self._actual = ""
         self._ocultos = True
         self._arbol = ModeloArbol(COLUMNAS_ARBOL, parent=self)
-        self._contenido = ModeloLista(("nombre", "ruta", "tamano", "texto", "porcentaje", "fraccion", "carpeta", "categoria", "icono"), parent=self)
+        self._contenido = ModeloLista(("nombre", "ruta", "tamano", "texto", "porcentaje", "fraccion", "carpeta", "categoria", "icono", "rama"),
+                                     parent=self)
         self._extensiones = ModeloTabla(COLUMNAS_EXT, parent=self)
         self._categorias = ModeloLista(("categoria", "nombre", "archivos", "tamano", "texto", "fraccion"), parent=self)
         self._dup_modelo = ModeloArbol(COLUMNAS_DUP, parent=self)
@@ -232,6 +233,9 @@ class Laboratorio(QObject):
                    "categoria": analisis.categoria(ext), "icono": info_service.tipo_e_icono(nom, False)[1]}
                   for nom, t, ext in n.sueltos]
         filas.sort(key=lambda f: -f["tamano"])
+        # la rama: el mismo número (y color) que su segmento en el primer anillo; lo que allí va junto, -1 (gris)
+        for i, f in enumerate(filas):
+            f["rama"] = i if f["tamano"] > 0 and f["fraccion"] >= analisis.MINIMO_ANILLO else -1
         self._contenido.poner(filas[:500])
         self.actualCambiado.emit()
 

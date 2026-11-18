@@ -11,6 +11,7 @@ en dos niveles: sus hijos y, dentro de cada carpeta hija, los suyos. Coordenadas
 
 from __future__ import annotations
 
+import itertools
 import os
 import stat
 from dataclasses import dataclass, field
@@ -335,16 +336,25 @@ def mapa(nodo: Nodo, ancho: float, alto: float, max_elementos: int = 60, max_hij
 
 
 # ------------------------------------------------------------------------------------------- anillos (sunburst)
-def anillos(nodo: Nodo, niveles: int = 4, minimo: float = 0.004) -> list[dict]:
+# lo que ocupa menos de esta fracción de la vuelta se junta, por anillo, en «lo más pequeño» (también en la lista de
+# lo más pesado, que da a cada elemento del primer anillo su rama: el mismo color en los dos sitios)
+MINIMO_ANILLO = 0.004
+
+
+def anillos(nodo: Nodo, niveles: int = 4, minimo: float = MINIMO_ANILLO) -> list[dict]:
     """La vista de anillos (*sunburst*, como Filelight o Baobab) de `nodo`: la carpeta en el centro y, en cada anillo
     hacia fuera, un nivel más; cada segmento ocupa del círculo la fracción de su tamaño. Cada elemento: nivel (1…
     `niveles`), inicio y fin (fracción de la vuelta, de 0 a 1), nombre, ruta, tamano, carpeta, categoría (la del archivo
     por su extensión; la de una carpeta, «carpeta», y su `dominante`) y fraccion (del total de `nodo`). Lo que ocupa
-    menos de `minimo` de la vuelta se junta por anillo en «otros» (gris), para no dibujar hilos."""
+    menos de `minimo` de la vuelta se junta por anillo en «otros» (gris), para no dibujar hilos. Desde el 2026-11-18,
+    `rama`: el número del elemento del primer anillo del que sale cada segmento (0, 1, 2… de mayor a menor; -1 en lo
+    junto del primer anillo), para colorear por carpeta como Filelight."""
     salida: list[dict] = []
     total = nodo.tamano
 
-    def bajar(n: Nodo, nivel: int, inicio: float, ancho: float) -> None:
+    ramas = itertools.count()
+
+    def bajar(n: Nodo, nivel: int, inicio: float, ancho: float, rama: int = -1) -> None:
         if nivel > niveles or n.tamano <= 0 or ancho <= 0:
             return
         elementos = [(h.tamano, h) for h in n.hijos if h.tamano > 0] + [(t, (nom, ext)) for nom, t, ext in n.sueltos if t > 0]
@@ -356,22 +366,23 @@ def anillos(nodo: Nodo, niveles: int = 4, minimo: float = 0.004) -> list[dict]:
             if fr < minimo:
                 resto += tamano
                 continue
+            r = next(ramas) if nivel == 1 else rama
             if isinstance(cosa, Nodo):
                 salida.append({"nivel": nivel, "inicio": x, "fin": x + fr, "nombre": cosa.nombre, "ruta": cosa.ruta,
                                "tamano": tamano, "carpeta": True, "categoria": "carpeta", "dominante": dominante(cosa),
-                               "fraccion": tamano / total if total else 0})
-                bajar(cosa, nivel + 1, x, fr)
+                               "fraccion": tamano / total if total else 0, "rama": r})
+                bajar(cosa, nivel + 1, x, fr, r)
             else:
                 nombre, ext = cosa
                 salida.append({"nivel": nivel, "inicio": x, "fin": x + fr, "nombre": nombre, "ruta": os.path.join(n.ruta, nombre),
                                "tamano": tamano, "carpeta": False, "categoria": categoria(ext), "dominante": "",
-                               "fraccion": tamano / total if total else 0})
+                               "fraccion": tamano / total if total else 0, "rama": r})
             x += fr
         if resto:
             fr = ancho * resto / n.tamano
             salida.append({"nivel": nivel, "inicio": x, "fin": x + fr, "nombre": "lo más pequeño", "ruta": n.ruta,
                            "tamano": resto, "carpeta": False, "categoria": "otros", "dominante": "", "resto": True,
-                           "fraccion": resto / total if total else 0})
+                           "fraccion": resto / total if total else 0, "rama": rama})
 
     bajar(nodo, 1, 0.0, 1.0)
     return salida

@@ -1,7 +1,7 @@
 // VistaDuplicados — archivos de contenido idéntico (Czkawka, dupeGuru): por tamaño, luego por los primeros 64 KiB y por
 // SHA-256 completo; los nombres de un mismo inodo cuentan como una sola copia. Cada grupo con su tamaño, sus copias y el
 // espacio desperdiciado; cada copia con su menú (abrir, mostrar en Dolphin). «Unir con hardlinks» y «Quitar las copias»
-// (a la papelera) llevan el grupo elegido (o todos) a Operaciones, en seis pasos; aquí no se escribe nada.
+// (a la papelera) llevan el grupo elegido (o todos) a la operación, en seis pasos; aquí no se escribe nada.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -37,11 +37,23 @@ ColumnLayout {
             }
         }
     }
-    Kirigami.InlineMessage {
+    // el resumen de la búsqueda, en una línea (2026-11-18: no es un aviso, es el resultado): lo desperdiciado, en neutro
+    RowLayout {
         Layout.fillWidth: true
+        Layout.margins: Kirigami.Units.smallSpacing
         visible: raiz.laboratorio.resumenDuplicados !== ""
-        type: raiz.laboratorio.hayDuplicados ? Kirigami.MessageType.Information : Kirigami.MessageType.Positive
-        text: raiz.laboratorio.resumenDuplicados
+        Kirigami.Icon {
+            source: raiz.laboratorio.hayDuplicados ? "edit-copy" : "checkmark"
+            color: raiz.laboratorio.hayDuplicados ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.positiveTextColor
+            implicitWidth: Kirigami.Units.iconSizes.small
+            implicitHeight: implicitWidth
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: raiz.laboratorio.resumenDuplicados
+            color: raiz.laboratorio.hayDuplicados ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.positiveTextColor
+        }
     }
     ArbolDatos {
         id: arbol

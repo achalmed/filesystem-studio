@@ -1,8 +1,9 @@
-// VistaMapa — el instrumento principal (Baobab + WizTree): a la izquierda el árbol de carpetas con su tamaño y su
-// porcentaje (ordenable por cabecera); en el centro el mapa del espacio de la carpeta actual en rectángulos (treemap) o
-// en anillos (sunburst), con migas para subir, «Reanalizar esta carpeta» y la leyenda de categorías; a
-// la derecha el inspector: la carpeta actual y lo que contiene de mayor a menor, con su barra. Elegir en el árbol, en el
-// mapa o en el inspector entra en esa carpeta; los archivos se eligen y tienen su menú (abrir, Dolphin, copiar).
+// VistaMapa — el instrumento principal, con la forma aprobada el 2026-11-18 (como Filelight): mandan los **anillos del
+// espacio** de la carpeta actual (sunburst; tocar un anillo entra en esa carpeta, el centro sube) y, a la derecha, **lo
+// más pesado** de mayor a menor con su barra, del mismo color que su segmento del primer anillo. La ruta, como migas,
+// está arriba en la ventana (Main.qml). Lo de antes sigue a mano: el espacio en rectángulos (treemap, como WizTree),
+// colorear por tipo de archivo con su leyenda y el árbol de carpetas con tamaño y porcentaje (plegado por omisión;
+// ordenable por cabecera). Los archivos se eligen y tienen su menú (abrir, Dolphin, copiar).
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -15,16 +16,25 @@ QQC2.SplitView {
 
     property var laboratorio
     property string elegido: ""
-    property string forma: "rectangulos"            // rectangulos · anillos
+    property string forma: "anillos"                // anillos · rectangulos
+    property string modo: "carpeta"                 // el color de los anillos: carpeta (como Filelight) · tipo
+    property bool conArbol: false                   // el árbol de carpetas a la izquierda
     readonly property ColoresCategoria colores: ColoresCategoria {}
-    Settings { category: "mapa"; property alias forma: raiz.forma }
+    readonly property bool porCarpeta: forma === "anillos" && modo === "carpeta"
+    Settings { category: "mapa"; property alias vista: raiz.forma; property alias modo: raiz.modo; property alias arbol: raiz.conArbol }
     orientation: Qt.Horizontal
 
     function elegir(ruta, carpeta) { if (carpeta) laboratorio.irA(ruta); else raiz.elegido = ruta }
+    // el color de la barra de una fila de lo más pesado: el de su segmento (por carpeta) o el de su tipo
+    function colorFila(rama, carpeta, categoria) {
+        if (porCarpeta) return anillos.colorRama(rama)
+        return carpeta ? Kirigami.Theme.highlightColor : colores.color(categoria)
+    }
 
     ArbolDatos {
         id: arbol
-        QQC2.SplitView.preferredWidth: Kirigami.Units.gridUnit * 20
+        visible: raiz.conArbol
+        QQC2.SplitView.preferredWidth: Kirigami.Units.gridUnit * 18
         QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 12
         modelo: raiz.laboratorio.arbol
         expandirAlCargar: 1
@@ -43,55 +53,61 @@ QQC2.SplitView {
             RowLayout {
                 anchors.fill: parent
                 spacing: 0
-                QQC2.ToolButton { icon.name: "go-up"; text: "Subir"; display: QQC2.AbstractButton.IconOnly; enabled: !raiz.laboratorio.nodoActual.esRaiz && raiz.laboratorio.hayAnalisis; onClicked: raiz.laboratorio.subir(); QQC2.ToolTip.text: "Subir (Alt+↑)"; QQC2.ToolTip.visible: hovered; Accessible.name: "Subir a la carpeta superior" }
-                Repeater {
-                    model: raiz.laboratorio.migas
-                    delegate: RowLayout {
-                        required property var modelData
-                        required property int index
-                        spacing: 0
-                        QQC2.Label { visible: index > 0; text: "›"; color: Kirigami.Theme.disabledTextColor }
-                        QQC2.ToolButton { text: modelData.nombre; font.bold: index === raiz.laboratorio.migas.length - 1; onClicked: raiz.laboratorio.irA(modelData.ruta) }
-                    }
+                Boton { icono: "view-list-tree"; texto: "Árbol de carpetas"; checkable: true; checked: raiz.conArbol; onClicked: raiz.conArbol = !raiz.conArbol }
+                QQC2.ToolSeparator {}
+                Boton { icono: "view-statistics"; texto: "El espacio en anillos (como Filelight)"; checkable: true; checked: raiz.forma === "anillos"; onClicked: raiz.forma = "anillos" }
+                Boton { icono: "view-grid"; texto: "El espacio en rectángulos (treemap)"; checkable: true; checked: raiz.forma === "rectangulos"; onClicked: raiz.forma = "rectangulos" }
+                QQC2.ToolSeparator { visible: raiz.forma === "anillos" }
+                QQC2.ToolButton {
+                    visible: raiz.forma === "anillos"
+                    text: "Por carpeta"; checkable: true; checked: raiz.modo === "carpeta"; onClicked: raiz.modo = "carpeta"
+                    QQC2.ToolTip.text: "Cada carpeta del primer anillo con su color, y lo que hay dentro, del mismo"; QQC2.ToolTip.visible: hovered; QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                }
+                QQC2.ToolButton {
+                    visible: raiz.forma === "anillos"
+                    text: "Por tipo"; checkable: true; checked: raiz.modo === "tipo"; onClicked: raiz.modo = "tipo"
+                    QQC2.ToolTip.text: "Cada archivo con el color de su tipo (documentos, imágenes, código…)"; QQC2.ToolTip.visible: hovered; QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
                 Item { Layout.fillWidth: true }
-                QQC2.ToolButton {
-                    icon.name: "view-refresh"; text: "Reanalizar esta carpeta"; display: QQC2.AbstractButton.IconOnly
+                QQC2.Label {
+                    text: raiz.laboratorio.nodoActual.tamano ? raiz.laboratorio.nodoActual.tamano + " · " + raiz.laboratorio.nodoActual.porcentaje + " del total" : ""
+                    color: Kirigami.Theme.disabledTextColor
+                    Layout.rightMargin: Kirigami.Units.smallSpacing
+                }
+                Boton {
+                    icono: "view-refresh"; texto: "Reanalizar esta carpeta: lee de nuevo del disco toda esta rama (también lo editado en su sitio)"
                     enabled: raiz.laboratorio.hayAnalisis && !!raiz.laboratorio.nodoActual.ruta
                     onClicked: raiz.laboratorio.reanalizarCarpeta(raiz.laboratorio.nodoActual.ruta)
-                    QQC2.ToolTip.text: "Reanalizar esta carpeta: lee de nuevo del disco toda esta rama (también lo editado en su sitio)"; QQC2.ToolTip.visible: hovered
-                    Accessible.name: text
                 }
-                QQC2.ToolButton { icon.name: "view-grid"; text: "Rectángulos"; display: QQC2.AbstractButton.IconOnly; checkable: true; checked: raiz.forma === "rectangulos"; onClicked: raiz.forma = "rectangulos"; QQC2.ToolTip.text: "El espacio en rectángulos (treemap)"; QQC2.ToolTip.visible: hovered; Accessible.name: QQC2.ToolTip.text }
-                QQC2.ToolButton { icon.name: "view-statistics"; text: "Anillos"; display: QQC2.AbstractButton.IconOnly; checkable: true; checked: raiz.forma === "anillos"; onClicked: raiz.forma = "anillos"; QQC2.ToolTip.text: "El espacio en anillos (sunburst)"; QQC2.ToolTip.visible: hovered; Accessible.name: QQC2.ToolTip.text }
-                QQC2.Label { text: raiz.laboratorio.nodoActual.tamano ? raiz.laboratorio.nodoActual.tamano + " · " + raiz.laboratorio.nodoActual.porcentaje + " del total" : ""; color: Kirigami.Theme.disabledTextColor; Layout.rightMargin: Kirigami.Units.smallSpacing }
             }
-        }
-        MapaEspacio {
-            id: mapa
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: raiz.forma !== "anillos"
-            laboratorio: raiz.laboratorio
-            elegido: raiz.elegido
-            onElegir: (ruta, carpeta) => raiz.elegir(ruta, carpeta)
-            onMenu: (ruta, carpeta) => menuRuta.abrirEn(ruta, carpeta)
         }
         AnillosEspacio {
             id: anillos
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: raiz.forma === "anillos"
+            modo: raiz.modo
             laboratorio: raiz.laboratorio
             elegido: raiz.elegido
             onElegir: (ruta, carpeta) => raiz.elegir(ruta, carpeta)
             onMenu: (ruta, carpeta) => menuRuta.abrirEn(ruta, carpeta)
         }
+        MapaEspacio {
+            id: mapa
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: raiz.forma === "rectangulos"
+            laboratorio: raiz.laboratorio
+            elegido: raiz.elegido
+            onElegir: (ruta, carpeta) => raiz.elegir(ruta, carpeta)
+            onMenu: (ruta, carpeta) => menuRuta.abrirEn(ruta, carpeta)
+        }
+        // la leyenda de los tipos: solo cuando el color es el del tipo (por carpeta, la leyenda es la lista de la derecha)
         Flow {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
             spacing: Kirigami.Units.largeSpacing
-            visible: raiz.laboratorio.hayAnalisis
+            visible: raiz.laboratorio.hayAnalisis && !raiz.porCarpeta
             Repeater {
                 model: raiz.laboratorio.categorias
                 delegate: RowLayout {
@@ -99,22 +115,25 @@ QQC2.SplitView {
                     required property string nombre
                     required property string texto
                     spacing: Kirigami.Units.smallSpacing
-                    Rectangle { width: Kirigami.Units.gridUnit * 0.7; height: width; radius: 2; color: Qt.alpha(raiz.colores.color(categoria), 0.75) }
+                    Rectangle { width: Kirigami.Units.gridUnit * 0.7; height: width; color: Qt.alpha(raiz.colores.color(categoria), 0.75) }
                     QQC2.Label { text: nombre + " · " + texto; font: Kirigami.Theme.smallFont }
                 }
             }
         }
     }
 
+    // a la derecha: lo más pesado de la carpeta actual, de mayor a menor, con su barra
     ColumnLayout {
-        QQC2.SplitView.preferredWidth: Kirigami.Units.gridUnit * 18
-        QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 12
+        QQC2.SplitView.preferredWidth: Kirigami.Units.gridUnit * 20
+        QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 13
         spacing: 0
-        Kirigami.Heading { level: 3; text: raiz.laboratorio.nodoActual.nombre || ""; elide: Text.ElideMiddle; Layout.fillWidth: true; Layout.margins: Kirigami.Units.smallSpacing }
+        Kirigami.Heading { level: 3; text: raiz.laboratorio.nodoActual.nombre || "Lo más pesado"; elide: Text.ElideMiddle; Layout.fillWidth: true; Layout.margins: Kirigami.Units.smallSpacing }
         QQC2.Label {
             visible: !!raiz.laboratorio.nodoActual.nombre
             text: (raiz.laboratorio.nodoActual.archivos || 0) + " archivos · " + (raiz.laboratorio.nodoActual.carpetas || 0) + " carpetas" + (raiz.laboratorio.nodoActual.error ? " · " + raiz.laboratorio.nodoActual.error : "")
-            color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; Layout.leftMargin: Kirigami.Units.smallSpacing
+            color: raiz.laboratorio.nodoActual.error ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+            font: Kirigami.Theme.smallFont
+            Layout.leftMargin: Kirigami.Units.smallSpacing
         }
         RowLayout {
             Layout.margins: Kirigami.Units.smallSpacing
@@ -122,7 +141,7 @@ QQC2.SplitView {
             QQC2.Button { text: "Mostrar en Dolphin"; icon.name: "system-file-manager"; onClicked: studio.espacio.abrirDolphin(raiz.elegido || raiz.laboratorio.nodoActual.ruta) }
             QQC2.ToolButton { icon.name: "overflow-menu"; text: "Más"; display: QQC2.AbstractButton.IconOnly; Accessible.name: "Más órdenes"; onClicked: menuRuta.abrirEn(raiz.elegido || raiz.laboratorio.nodoActual.ruta, !raiz.elegido) }
         }
-        Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Contenido, de mayor a menor" }
+        Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Lo más pesado" }
         ListView {
             id: lista
             Layout.fillWidth: true
@@ -130,7 +149,7 @@ QQC2.SplitView {
             clip: true
             model: raiz.laboratorio.contenido
             QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
-            Accessible.name: "Contenido de la carpeta actual"
+            Accessible.name: "Lo más pesado de la carpeta actual"
             delegate: QQC2.ItemDelegate {
                 id: fila
                 required property string nombre
@@ -141,28 +160,61 @@ QQC2.SplitView {
                 required property bool carpeta
                 required property string categoria
                 required property string icono
+                required property int rama
                 width: ListView.view.width
                 highlighted: ruta === raiz.elegido
                 onClicked: raiz.elegir(ruta, carpeta)
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: menuRuta.abrirEn(fila.ruta, fila.carpeta) }
-                Accessible.name: nombre + ", " + texto + ", " + porcentaje
+                Accessible.name: nombre + ", " + texto + ", " + porcentaje + (carpeta ? ", carpeta: entrar" : "")
+                QQC2.ToolTip.text: fila.carpeta ? "Entrar en " + fila.nombre : fila.nombre
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 contentItem: ColumnLayout {
-                    spacing: 2
+                    spacing: Kirigami.Units.smallSpacing
                     RowLayout {
                         Kirigami.Icon { source: fila.icono; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
                         QQC2.Label { text: fila.nombre; elide: Text.ElideMiddle; Layout.fillWidth: true }
                         QQC2.Label { text: fila.texto; font.family: Kirigami.Theme.fixedWidthFont.family; color: Kirigami.Theme.disabledTextColor }
                     }
-                    Rectangle {
-                        Layout.preferredHeight: 3
-                        Layout.preferredWidth: Math.max(2, (fila.width - fila.leftPadding - fila.rightPadding) * fila.fraccion)
-                        radius: 1
-                        color: fila.carpeta ? Kirigami.Theme.highlightColor : raiz.colores.color(fila.categoria)
+                    // la barra: el carril tenue y lo que ocupa, con el color de su segmento
+                    RowLayout {
+                        spacing: Kirigami.Units.smallSpacing
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: Kirigami.Units.smallSpacing
+                            Rectangle { anchors.fill: parent; color: Qt.alpha(Kirigami.Theme.textColor, 0.08) }
+                            Rectangle {
+                                width: Math.max(1, parent.width * fila.fraccion)
+                                height: parent.height
+                                color: raiz.colorFila(fila.rama, fila.carpeta, fila.categoria)
+                            }
+                        }
+                        QQC2.Label {
+                            text: fila.porcentaje
+                            font: Kirigami.Theme.smallFont
+                            color: Kirigami.Theme.disabledTextColor
+                            horizontalAlignment: Text.AlignRight
+                            Layout.preferredWidth: Kirigami.Units.gridUnit * 3
+                        }
                     }
                 }
             }
+            Kirigami.PlaceholderMessage { anchors.centerIn: parent; width: parent.width - Kirigami.Units.gridUnit * 2; visible: lista.count === 0; text: raiz.laboratorio.hayAnalisis ? "Carpeta vacía" : "Sin analizar: F5"; icon.name: "office-chart-pie" }
         }
     }
 
     MenuRuta { id: menuRuta }
+
+    // un botón de la barra solo con icono: su texto va en la ayuda y en el nombre accesible
+    component Boton: QQC2.ToolButton {
+        property string icono: ""
+        property string texto: ""
+        icon.name: icono
+        text: texto
+        display: QQC2.AbstractButton.IconOnly
+        QQC2.ToolTip.text: texto
+        QQC2.ToolTip.visible: hovered
+        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+        Accessible.name: texto
+    }
 }

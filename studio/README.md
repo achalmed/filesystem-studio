@@ -25,33 +25,39 @@ main.py --smoke
 ## Qué es
 
 Un **laboratorio de sistemas de archivos** (reingeniería del 2026-11-02, `../docs/reingenieria.md`): una carpeta de
-análisis y siete instrumentos para ver cómo se reparte su espacio, qué tipos la llenan, qué está duplicado, qué está
+análisis y ocho instrumentos para ver cómo se reparte su espacio, qué tipos la llenan, qué está duplicado, qué está
 enlazado, en qué se diferencia de otra, y para escribir en ella con seis pasos visibles y verificados. No es un
-explorador al estilo de Dolphin (para eso está Dolphin, a un clic desde cualquier archivo). Sin nombre ni logotipo
-dentro de la ventana; sin colores propios: el esquema, las fuentes y los iconos son los del escritorio (los de las
-categorías de archivo se derivan del acento del tema).
+explorador al estilo de Dolphin (para eso está Dolphin, a un clic desde cualquier archivo). Desde el 2026-11-18 tiene la
+forma propia aprobada, como Filelight: mandan los **anillos del espacio** (tocar un anillo entra en esa carpeta), arriba
+la ruta como migas, a la derecha lo más pesado con su barra y abajo, en todas las vistas, la operación en sus seis
+pasos (`../docs/decisiones.md` §6). Sin nombre ni logotipo dentro de la ventana; sin colores propios: el esquema, las
+fuentes y los iconos son los del escritorio, y los de los anillos y las categorías salen de la paleta categórica de
+gui-comun (el acento del tema girado en séptimos); el cambio de claro a oscuro se ve sin reiniciar. Los avisos sin
+decisión van a las notificaciones de KDE; también el fin de un análisis largo con la ventana sin foco.
 
 ![El Mapa en Lliphi Oscuro](../docs/figuras/filesystem-studio-mapa-oscuro.png)
 
 | región | qué hay |
 |---|---|
 | menú | Archivo · Laboratorio · Operación · Ver · Herramientas · Ajustes · Ayuda |
-| cabecera | la carpeta de análisis (menú: elegir con el diálogo de KDE, superior, personal, favoritas, Dolphin) · Analizar (F5) · Actualizar lo que cambió (Mayús+F5) · los instrumentos (Ctrl+1…7) · la salida (F4); debajo, las cifras: ocupado, archivos, carpetas, compartido por hardlinks, en duplicados, enlaces rotos, sin permiso |
-| **Mapa** (Ctrl+1) | el árbol de carpetas con tamaño y porcentaje (ordenable por cabecera) · el mapa del espacio en rectángulos (treemap de dos niveles) o en **anillos** (sunburst de cuatro niveles): carpetas y archivos con su parte, coloreados por categoría; clic entra, migas y Alt+↑ suben; «Reanalizar esta carpeta» · la leyenda · el inspector: la carpeta, lo que contiene de mayor a menor con su barra, Mostrar en Dolphin y el menú de cada elemento |
+| cabecera | la carpeta de análisis (menú: elegir con el diálogo de KDE, superior, personal, favoritas, Dolphin) · Analizar (F5) · Actualizar lo que cambió (Mayús+F5) · los instrumentos (Ctrl+1…8; solo iconos en ventana estrecha) · la salida (F4); debajo, **la ruta como migas** (tocar una entra en esa carpeta del mapa; Alt+↑ sube) y, a la derecha, las cifras: ocupado, archivos, carpetas, por hardlinks, en duplicados, enlaces rotos, sin permiso |
+| **Mapa** (Ctrl+1) | mandan los **anillos** (sunburst de cuatro niveles, como Filelight): clic en un anillo entra en esa carpeta, en el centro sube; coloreados **por carpeta** (cada rama del primer anillo con su color, más tenue hacia fuera) o **por tipo** (con su leyenda) · a la derecha, **lo más pesado** de mayor a menor con su barra del color de su segmento, Mostrar en Dolphin y el menú de cada elemento · a mano: el espacio en rectángulos (treemap de dos niveles), el árbol de carpetas con tamaño y porcentaje (plegado por omisión; ordenable por cabecera) y «Reanalizar esta carpeta» |
 | Extensiones (Ctrl+2) | las doce que más ocupan en barras · las categorías con su parte · la tabla de todas (archivos y bytes) · Exportar (CSV, Markdown, Excel) |
 | Duplicados (Ctrl+3) | por contenido (tamaño → primeros 64 KiB → SHA-256), desde N KiB; grupos con su desperdicio; los nombres de un mismo inodo cuentan como una copia; «Unir el grupo» o «Unir todos» con hardlinks, o **«Quitar las copias»** a la papelera (pasan a Operaciones) |
-| Enlaces (Ctrl+4) | los conjuntos de hardlinks (inodo, nombres, tamaño, ahorro; reporte de auditoría; exportar CSV/JSON) y los enlaces simbólicos (destino, roto, fuera de la carpeta) |
-| Comparar (Ctrl+5) | la carpeta de análisis (A) y otra (B) lado a lado: solo en A, solo en B, distinto, igual, mismo inodo; por tamaño y fecha o por contenido; filtros con recuento |
-| Operaciones (Ctrl+6) | crear carpetas en lote (con importar una lista y deshacer), enlazar con hardlinks las copias de un nombre (la herramienta del tema de los sitios), unir duplicados o quitarlos a la papelera, **renombrar en lote** (expresión regular y numeración) y **mover en lote** (los dos se deshacen); en seis pasos: Plan · Afectados · Conflictos · Ejecutar (Ctrl+Intro, confirmado) · Verificar (en el disco, aparte del éxito) · Informe (Markdown en la carpeta de reportes) |
-| Informes (Ctrl+7) | el informe de auditoría de la carpeta (tamaños, tipos, duplicados, enlaces) · el **árbol de la carpeta** (también Herramientas › Árbol de la carpeta): profundidad, formato (txt, md, json), tamaños y fechas, exclusiones; vista previa, guardar `estructura.<formato>` en la carpeta, exportar, y el modo Proyectos (`script_proyect_tree` por grupo, en simulación por omisión) · los reportes anteriores (abrir, Dolphin, quitar de la lista) |
+| **Hardlinks** (Ctrl+4) | vista propia: lo que ya comparten, los conjuntos (inodo, nombres, tamaño, ahorro), el reporte de auditoría, exportar CSV/JSON y «Enlazar copias de un nombre…» (a la operación) |
+| Simbólicos (Ctrl+5) | los enlaces simbólicos (destino, roto en negativo, fuera de la carpeta en neutro) |
+| Comparar (Ctrl+6) | la carpeta de análisis (A) y otra (B) lado a lado: solo en A, solo en B, distinto, igual, mismo inodo; por tamaño y fecha o por contenido; filtros con recuento |
+| Operaciones (Ctrl+7) | crear carpetas en lote (con importar una lista y deshacer), enlazar con hardlinks las copias de un nombre (la herramienta del tema de los sitios), unir duplicados o quitarlos a la papelera, **renombrar en lote** (expresión regular y numeración) y **mover en lote** (los dos se deshacen); el contenido de cada paso |
+| **banda de la operación** (abajo, siempre) | los seis pasos con su cuenta: Planear · Simular (lo que se escribe y lo que se omite) · Respaldar (con qué se vuelve atrás: la papelera, el nombre de antes, las carpetas creadas; los hardlinks no la necesitan, el contenido es idéntico) · Aplicar (Ctrl+Intro, confirmado) · Verificar (en el disco, aparte del éxito, y el informe Markdown en la carpeta de reportes) · Deshacer; elegir un paso abre Operaciones en él |
+| Informes (Ctrl+8) | el informe de auditoría de la carpeta (tamaños, tipos, duplicados, enlaces) · el **árbol de la carpeta** (también Herramientas › Árbol de la carpeta): profundidad, formato (txt, md, json), tamaños y fechas, exclusiones; vista previa, guardar `estructura.<formato>` en la carpeta, exportar, y el modo Proyectos (`script_proyect_tree` por grupo, en simulación por omisión) · los reportes anteriores (abrir, Dolphin, quitar de la lista) |
 | salida (F4) | Salida · Registro de cada operación |
 | paleta (Ctrl+Alt+I · Ctrl+K) | cualquier orden o «Carpeta favorita: <nombre>» |
 
-| Duplicados (Lliphi Claro) | Operación en seis pasos: los conflictos (Lliphi Oscuro) |
+| Duplicados (Lliphi Claro) | Operación en seis pasos (Lliphi Oscuro) |
 |---|---|
 | ![Duplicados](../docs/figuras/filesystem-studio-duplicados-claro.png) | ![Operación](../docs/figuras/filesystem-studio-operacion-oscuro.png) |
 
-Reglas: **F5 solo lee** (analiza); **nada se escribe antes del paso 4**, que se confirma con lo que se va a escribir y
+Reglas: **F5 solo lee** (analiza); **nada se escribe antes del paso 4 (Aplicar)**, que se confirma con lo que se va a escribir y
 lo que se omite; la verificación se hace en el disco, aparte de lo que dijo la ejecución; cada operación deja su
 informe. El análisis cuenta cada inodo una vez (como `du`), no sigue enlaces simbólicos y no excluye nada. Los
 hardlinks se crean con el enlace atómico de `../script_hardlinks-creator/lib/` (intacto: lo usa el hub para el tema de
@@ -84,9 +90,9 @@ El PySide6 de pip no carga Kirigami.
 | `main.py` | entrada, sin lógica; `/usr/bin/python3` |
 | `capturar.py` · `muestra.py` | una captura para la documentación (esquema con su Kvantum, instrumento, operación y paso, paleta) sin tocar las preferencias · la carpeta de muestra inventada (`--muestra`) |
 | `fs_app/aplicacion.py` | arma la aplicación: servicios, controladores, el registro de acciones (menú, atajos, paleta; cada una con su estado: lectura, escritura, eliminación) y carga `fs_app/qml/Main.qml` |
-| `fs_app/controladores/` | `espacio` (carpeta de análisis, favoritas, actividad; abrir y Dolphin con el `Escritorio` de gui-comun), `laboratorio` (análisis, mapa, extensiones, duplicados, enlaces simbólicos, comparación, informe de auditoría), `operacion` (las escrituras en seis pasos), `hardlinks` (detección y su reporte), `arbol` (estructura), `reportes`, `ajustes`: los QObject que QML ve como `studio.<nombre>` |
+| `fs_app/controladores/` | `espacio` (carpeta de análisis, favoritas, actividad; abrir y Dolphin con el `Escritorio` de gui-comun), `laboratorio` (análisis, mapa, extensiones, duplicados, enlaces simbólicos, comparación, informe de auditoría), `operacion` (las escrituras en seis pasos: planear, simular, respaldar, aplicar, verificar, deshacer), `hardlinks` (detección y su reporte), `arbol` (estructura), `reportes`, `ajustes`: los QObject que QML ve como `studio.<nombre>` |
 | `fs_app/services/` | la lógica, sin Qt salvo `export_service` (QtGui): `analisis` (recorrido, cada inodo una vez, treemap squarified), `duplicados` (por contenido; enlaces simbólicos), `comparar`, `pasos` (plan, ejecutar, verificar, informe), hardlinks (importa `../script_hardlinks-creator/lib/`), carpetas, árbol (`tree`), exportación, preferencias, `info_service` (propiedades, espacio) |
-| `fs_app/qml/Main.qml` · `componentes/` | la ventana (`GuiComun.VentanaBase`): cabecera con la carpeta, los instrumentos y las cifras; `VistaMapa` (con `MapaEspacio`), `VistaExtensiones`, `VistaDuplicados`, `VistaEnlaces`, `VistaComparar`, `VistaOperaciones` (con `PasosEscritura` de gui-comun), `AnillosEspacio`, `VistaInformes`; `MenuRuta`, `ColoresCategoria`, el diálogo de ajustes |
+| `fs_app/qml/Main.qml` · `componentes/` | la ventana (`GuiComun.VentanaBase`): cabecera con la carpeta y los instrumentos, las migas y las cifras; `VistaMapa` (con `AnillosEspacio` y `MapaEspacio`), `VistaExtensiones`, `VistaDuplicados`, `VistaHardlinks`, `VistaSimbolicos`, `VistaComparar`, `VistaOperaciones`, `VistaInformes`; `BandaOperacion` (los seis pasos abajo, con `PasosEscritura` de gui-comun); `MenuRuta`, `ColoresCategoria` (con `PaletaCategorica`), el diálogo de ajustes |
 | `fs_app/recursos/marca.svg` | el icono del lanzador (lo único con el acento del studio) |
 | `fs_app/utils/paths.py` | rutas canónicas: los backends por la raíz del repo, `DOCS_ROOT` por `gui_comun.rutas` |
 | `reports/` | reportes y exportaciones por omisión (ignorado por git) |
@@ -107,7 +113,6 @@ Backends (suites de primer nivel de este repo, cada una con su README): `../scri
   mensaje lo dice y CSV y Markdown siguen disponibles.
 - **El modo Proyectos** ofrece los grupos del backend (`all`, `pub`, `scripts`, `campustex`, `website`, `extra`);
   `pub` y `campustex` hoy no encuentran nada (`../script_proyect_tree/README.md`).
-- **El árbol no se ordena por cabecera** (ya viene de mayor a menor); el mapa no tiene vista de anillos (*sunburst*).
 - **Unir duplicados** solo enlaza copias en el mismo sistema de archivos y con permiso de escritura (los demás van a
   Conflictos); no borra duplicados.
 - **Las traducciones no existen**: la interfaz es en español; las de Qt y Kirigami se cargan del sistema.

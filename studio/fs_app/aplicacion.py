@@ -3,7 +3,7 @@ el registro de acciones (menú, paleta, atajos) y carga `qml/Main.qml`.
 
 Reingeniería 2026-11-02: un laboratorio de sistemas de archivos (`docs/reingenieria.md`). Toda operación existe una
 sola vez, aquí, en `Acciones`, con su estado (lectura, escritura, eliminación); F5 analiza siempre (no cambia de
-sentido con la herramienta) y Ctrl+Intro ejecuta el paso 4 de la operación planificada, tras confirmar. Lo que necesita
+sentido con la herramienta) y Ctrl+Intro aplica (el paso 4) la operación planificada, tras confirmar. Lo que necesita
 la interfaz se pide a QML por `Interfaz.pedir(nombre)`. Python no construye interfaz.
 """
 
@@ -33,11 +33,17 @@ NOMBRE = "Filesystem Studio"
 APP_VERSION = "3.0.0"
 ORG_NAME = "EdisonAchalma"
 APP_NAME = "FilesystemStudio"            # el applicationName de QSettings de 1.x: las preferencias se conservan
-DESCRIPCION = ("Un laboratorio de sistemas de archivos: el mapa del espacio de una carpeta (árbol con tamaños y treemap), "
+DESCRIPCION = ("Un laboratorio de sistemas de archivos: el espacio de una carpeta en anillos (o en rectángulos), "
                "lo que ocupa cada tipo de archivo, los duplicados por contenido, los hardlinks y los enlaces simbólicos, "
-               "la comparación de dos carpetas, las escrituras en seis pasos (plan, afectados, conflictos, ejecutar, "
-               "verificar, informe) y los informes de auditoría. Las cinco herramientas de terminal del repositorio siguen "
+               "la comparación de dos carpetas, las escrituras en seis pasos (planear, simular, respaldar, aplicar, "
+               "verificar, deshacer) y los informes de auditoría. Las cinco herramientas de terminal del repositorio siguen "
                "funcionando por su cuenta.")
+
+# los instrumentos (Ver › Instrumento, Ctrl+1…8): nombre interno, texto del menú, icono del tema
+INSTRUMENTOS = (("mapa", "&Mapa del espacio", "office-chart-pie"), ("extensiones", "&Extensiones", "office-chart-bar"),
+                ("duplicados", "&Duplicados", "edit-copy"), ("hardlinks", "&Hardlinks", "link"),
+                ("simbolicos", "Enlaces &simbólicos", "emblem-symbolic-link"), ("comparar", "&Comparar", "document-compare"),
+                ("operaciones", "&Operaciones", "system-run"), ("informes", "&Informes", "text-markdown"))
 ACENTO = "verde"                          # el icono del lanzador: la única marca del studio
 
 
@@ -103,14 +109,14 @@ def construir(app: Aplicacion) -> dict:
                        al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "duplicados"}), laboratorio.buscarDuplicados(4)),
                        descripcion="Archivos de contenido idéntico (tamaño, 64 KiB, SHA-256), desde 4 KiB")
     acciones.registrar("lab.hardlinks", "Detectar &hardlinks", "link", "Ctrl+Shift+H", "Laboratorio", operacion="lectura",
-                       al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "enlaces"}), hardlinks.detectar()))
+                       al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "hardlinks"}), hardlinks.detectar()))
     acciones.registrar("lab.informe", "Informe de &auditoría", "text-markdown", "Ctrl+Shift+R", "Laboratorio", operacion="escritura",
                        al_disparar=lambda *_: (interfaz.pedir.emit("instrumento", {"nombre": "informes"}), laboratorio.generarInforme()),
                        descripcion="Tamaños, tipos, duplicados y enlaces de la carpeta, en Markdown, en la carpeta de reportes")
     acciones.registrar("lab.ocultos", "Incluir archivos &ocultos", "view-hidden", "Alt+.", "Laboratorio", marcable=True, marcada=True,
                        al_disparar=lambda marcada: laboratorio.fijarOcultos(bool(marcada)))
     # --- Operación (las escrituras en seis pasos)
-    acciones.registrar("op.ejecutar", "&Ejecutar la operación planificada…", "system-run", "Ctrl+Return", "Operación", habilitada=False,
+    acciones.registrar("op.ejecutar", "&Aplicar la operación planificada…", "system-run", "Ctrl+Return", "Operación", habilitada=False,
                        al_disparar=pedir("ejecutar"), operacion="escritura",
                        descripcion="El paso 4: escribe lo planificado tras confirmar; luego verifica y deja el informe")
     acciones.registrar("op.deshacer", "&Deshacer la última operación", "edit-undo", StandardKey.Undo, "Operación", habilitada=False,
@@ -123,10 +129,7 @@ def construir(app: Aplicacion) -> dict:
                        descripcion="Borra las carpetas creadas (si siguen vacías) o devuelve a su nombre lo renombrado o movido")
     acciones.registrar("op.descartar", "Descartar el &plan", "edit-clear", None, "Operación", al_disparar=operacion.descartar)
     # --- Ver
-    for i, (nombre, texto, icono) in enumerate((("mapa", "&Mapa", "office-chart-pie"), ("extensiones", "&Extensiones", "office-chart-bar"),
-                                                ("duplicados", "&Duplicados", "edit-copy"), ("enlaces", "E&nlaces", "link"),
-                                                ("comparar", "&Comparar", "document-compare"), ("operaciones", "&Operaciones", "system-run"),
-                                                ("informes", "&Informes", "text-markdown")), start=1):
+    for i, (nombre, texto, icono) in enumerate(INSTRUMENTOS, start=1):
         acciones.registrar(f"ver.instr.{nombre}", texto, icono, f"Ctrl+{i}", "Ver › Instrumento", marcable=True,
                            al_disparar=lambda *_, n=nombre: interfaz.pedir.emit("instrumento", {"nombre": n}))
     acciones.registrar("ver.salida", "&Salida", "utilities-terminal", "F4", "Ver", marcable=True, al_disparar=lambda *_: interfaz.pedir.emit("salida", {}),
@@ -143,7 +146,7 @@ def construir(app: Aplicacion) -> dict:
                       "archivo.terminal", "archivo.copiar", "|", "app.salir"]),
         ("&Laboratorio", ["lab.analizar", "lab.actualizar", "lab.duplicados", "lab.hardlinks", "|", "lab.informe", "|", "lab.ocultos"]),
         ("&Operación", ["op.ejecutar", "op.deshacer", "op.descartar"]),
-        ("&Ver", [f"ver.instr.{n}" for n in ("mapa", "extensiones", "duplicados", "enlaces", "comparar", "operaciones", "informes")]
+        ("&Ver", [f"ver.instr.{n}" for n, _t, _i in INSTRUMENTOS]
                  + ["|", "ver.salida", "ventana.pantalla_completa"]),
         ("&Herramientas", ["ventana.paleta", "herr.proyectos"]),
         ("A&justes", ["app.ajustes"]),

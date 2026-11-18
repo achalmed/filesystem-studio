@@ -1,9 +1,10 @@
-// Main.qml — Filesystem Studio (reingeniería 2026-11-02): un laboratorio de sistemas de archivos sobre
-// GuiComun.VentanaBase, no una variación de Dolphin ni de Git Studio. Arriba, la carpeta de análisis, «Analizar» (F5) y
-// los instrumentos (Mapa · Extensiones · Duplicados · Enlaces · Comparar · Operaciones · Informes); debajo, las cifras
-// de la carpeta. El Mapa (árbol con tamaños + treemap + inspector, como Baobab y WizTree) es el protagonista; las
-// escrituras van en seis pasos visibles (Operaciones). La salida, plegada (F4). Ninguna llamada al disco aquí: todo lo
-// hacen los controladores de Python (studio.*). Ver docs/reingenieria.md.
+// Main.qml — Filesystem Studio: un laboratorio de sistemas de archivos sobre GuiComun.VentanaBase (reingeniería del
+// 2026-11-02), con la forma propia aprobada el 2026-11-18, como Filelight: arriba, la carpeta de análisis, «Analizar»
+// (F5) y los instrumentos (Mapa · Extensiones · Duplicados · Hardlinks · Simbólicos · Comparar · Operaciones · Informes)
+// y, debajo, la ruta como migas con las cifras de la carpeta; en el centro mandan los anillos del espacio (tocar un
+// anillo entra en esa carpeta) con lo más pesado a la derecha; abajo, en todas las vistas, la operación en sus seis
+// pasos (BandaOperacion). La salida, plegada (F4). Cero colores propios: los del tema y su paleta categórica. Ninguna
+// llamada al disco aquí: todo lo hacen los controladores de Python (studio.*). Ver docs/reingenieria.md.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -22,7 +23,8 @@ VentanaBase {
         { nombre: "mapa", texto: "Mapa", icono: "office-chart-pie" },
         { nombre: "extensiones", texto: "Extensiones", icono: "office-chart-bar" },
         { nombre: "duplicados", texto: "Duplicados", icono: "edit-copy" },
-        { nombre: "enlaces", texto: "Enlaces", icono: "link" },
+        { nombre: "hardlinks", texto: "Hardlinks", icono: "link" },
+        { nombre: "simbolicos", texto: "Simbólicos", icono: "emblem-symbolic-link" },
         { nombre: "comparar", texto: "Comparar", icono: "document-compare" },
         { nombre: "operaciones", texto: "Operaciones", icono: "system-run" },
         { nombre: "informes", texto: "Informes", icono: "text-markdown" }
@@ -30,6 +32,8 @@ VentanaBase {
     property string instrumento: "mapa"
     property bool mostrarSalida: false
     readonly property int indice: Math.max(0, instrumentos.findIndex(i => i.nombre === instrumento))
+    readonly property bool ancha: width >= Kirigami.Units.gridUnit * 72          // los instrumentos con su texto
+    property real inicioTarea: 0
 
     title: espacio.nombreCarpeta + " — Filesystem Studio"
     width: 1360
@@ -57,7 +61,7 @@ VentanaBase {
         function onPedir(nombre, datos) {
             switch (nombre) {
             case "carpeta": selectorCarpeta.abrir(ventana.espacio.carpeta); break
-            case "instrumento": ventana.instrumento = datos.nombre; if (datos.ver) vistaInformes.viendo = datos.ver; break
+            case "instrumento": ventana.instrumento = datos.nombre === "enlaces" ? "hardlinks" : datos.nombre; if (datos.ver) vistaInformes.viendo = datos.ver; break
             case "salida": ventana.mostrarSalida = !ventana.mostrarSalida; break
             case "ejecutar": ventana.instrumento = "operaciones"; vistaOperaciones.ejecutar(); break
             case "paleta": ventana.paleta.abrir(datos.texto || ""); break
@@ -70,8 +74,20 @@ VentanaBase {
     Connections { target: studio.operacion; function onAviso(texto, tipo) { ventana.notificar(texto, tipo) } }
     Connections { target: studio.hardlinks; function onAviso(texto, tipo) { ventana.notificar(texto, tipo) } }
     Connections { target: studio.arbol; ignoreUnknownSignals: true; function onAviso(texto, tipo) { ventana.notificar(texto, tipo) } }
+    // una lectura larga (analizar, buscar duplicados, detectar hardlinks) que termina con la ventana sin foco se avisa
+    // por las notificaciones de KDE; las escrituras ya las avisa la base, con foco o sin él
+    Connections {
+        target: studio.tareas
+        function onCambiada() { if (studio.tareas.activa && ventana.inicioTarea === 0) ventana.inicioTarea = Date.now() }
+        function onResultado(r) {
+            const larga = ventana.inicioTarea > 0 && Date.now() - ventana.inicioTarea > 5000
+            ventana.inicioTarea = 0
+            if (larga && !ventana.active && r.nivel === "ok" && (r.operacion === "lectura" || !r.operacion))
+                ventana.notificar("Terminó: " + r.nombre + (r.duracion ? " (" + r.duracion + ")" : ""), "informacion")
+        }
+    }
 
-    // ------------------------------------------------------------------ cabecera: carpeta, analizar, instrumentos, cifras
+    // ------------------------------------------------------------------ cabecera: carpeta, analizar, instrumentos; migas y cifras
     header: ColumnLayout {
         spacing: 0
         QQC2.ToolBar {
@@ -101,35 +117,85 @@ VentanaBase {
                         icon.name: modelData.icono
                         checkable: true
                         checked: ventana.instrumento === modelData.nombre
-                        display: QQC2.AbstractButton.TextBesideIcon
+                        display: ventana.ancha ? QQC2.AbstractButton.TextBesideIcon : QQC2.AbstractButton.IconOnly
                         onClicked: ventana.instrumento = modelData.nombre
                         QQC2.ToolTip.text: modelData.texto + " (Ctrl+" + (index + 1) + ")"
                         QQC2.ToolTip.visible: hovered
                         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        Accessible.name: modelData.texto
                     }
                 }
                 Item { Layout.fillWidth: true }
                 BotonAccion { accion: ventana.registro.accion("ver.salida"); conTexto: false }
             }
         }
-        // las cifras de la carpeta: lo que un administrador quiere saber de un vistazo
+        // la ruta como migas (tocar una entra en esa carpeta, en el mapa) y, a la derecha, las cifras de la carpeta
         RowLayout {
+            id: filaRuta
             Layout.fillWidth: true
-            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.leftMargin: Kirigami.Units.smallSpacing
             Layout.rightMargin: Kirigami.Units.largeSpacing
             Layout.topMargin: Kirigami.Units.smallSpacing
             Layout.bottomMargin: Kirigami.Units.smallSpacing
-            spacing: Kirigami.Units.gridUnit
+            spacing: 0
             readonly property var c: ventana.lab.cifras
-            Cifra { valor: parent.c.tamano || "—"; etiqueta: "ocupado"; destacado: true }
-            Cifra { valor: parent.c.archivos !== undefined ? parent.c.archivos.toLocaleString(Qt.locale(), "f", 0) : "—"; etiqueta: "archivos" }
-            Cifra { valor: parent.c.carpetas !== undefined ? parent.c.carpetas.toLocaleString(Qt.locale(), "f", 0) : "—"; etiqueta: "carpetas" }
-            Cifra { visible: !!parent.c.hayAhorro; valor: parent.c.ahorro || ""; etiqueta: "compartido por hardlinks" }
-            Cifra { visible: !!parent.c.desperdicio; valor: parent.c.desperdicio || ""; etiqueta: "en duplicados (" + (parent.c.gruposDuplicados || 0) + " grupos)"; nivel: "neutro" }
-            Cifra { visible: (parent.c.rotos || 0) > 0; valor: String(parent.c.rotos || 0); etiqueta: "enlaces rotos"; nivel: "negativo" }
-            Cifra { visible: (parent.c.ilegibles || 0) > 0; valor: String(parent.c.ilegibles || 0); etiqueta: "sin permiso de lectura"; nivel: "neutro" }
-            Item { Layout.fillWidth: true }
-            QQC2.Label { visible: !ventana.lab.hayAnalisis; text: "Sin analizar: pulse Analizar (F5)"; color: Kirigami.Theme.disabledTextColor }
+            QQC2.ToolButton {
+                icon.name: "go-up"; text: "Subir"; display: QQC2.AbstractButton.IconOnly
+                enabled: ventana.lab.hayAnalisis && !ventana.lab.nodoActual.esRaiz
+                onClicked: { ventana.lab.subir(); ventana.instrumento = "mapa" }
+                QQC2.ToolTip.text: "Subir a la carpeta superior (Alt+↑)"; QQC2.ToolTip.visible: hovered
+                Accessible.name: "Subir a la carpeta superior"
+            }
+            Flickable {
+                id: migas
+                Layout.fillWidth: true
+                Layout.preferredHeight: filaMigas.implicitHeight
+                contentWidth: filaMigas.implicitWidth
+                clip: true
+                interactive: contentWidth > width
+                boundsBehavior: Flickable.StopAtBounds
+                onContentWidthChanged: contentX = Math.max(0, contentWidth - width)       // se ve el final de la ruta
+                Accessible.role: Accessible.ToolBar
+                Accessible.name: "Ruta de la carpeta del mapa"
+                RowLayout {
+                    id: filaMigas
+                    spacing: 0
+                    Repeater {
+                        model: ventana.lab.migas
+                        delegate: RowLayout {
+                            required property var modelData
+                            required property int index
+                            spacing: 0
+                            Kirigami.Icon { visible: index > 0; source: "go-next-symbolic"; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth; color: Kirigami.Theme.disabledTextColor }
+                            QQC2.ToolButton {
+                                text: modelData.nombre
+                                icon.name: index === 0 ? "folder" : ""
+                                font.bold: index === ventana.lab.migas.length - 1
+                                checked: index === ventana.lab.migas.length - 1
+                                onClicked: { ventana.lab.irA(modelData.ruta); ventana.instrumento = "mapa" }
+                                Accessible.name: "Ir a " + modelData.nombre
+                            }
+                        }
+                    }
+                    QQC2.Label {
+                        visible: !ventana.lab.hayAnalisis
+                        text: "Sin analizar: pulse Analizar (F5)"
+                        color: Kirigami.Theme.disabledTextColor
+                        Layout.leftMargin: Kirigami.Units.smallSpacing
+                    }
+                }
+            }
+            RowLayout {
+                spacing: Kirigami.Units.largeSpacing
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Cifra { valor: filaRuta.c.tamano || ""; etiqueta: "ocupado"; destacado: true }
+                Cifra { valor: filaRuta.c.archivos !== undefined ? filaRuta.c.archivos.toLocaleString(Qt.locale(), "f", 0) : ""; etiqueta: "archivos" }
+                Cifra { valor: filaRuta.c.carpetas !== undefined ? filaRuta.c.carpetas.toLocaleString(Qt.locale(), "f", 0) : ""; etiqueta: "carpetas" }
+                Cifra { visible: !!filaRuta.c.hayAhorro; valor: filaRuta.c.ahorro || ""; etiqueta: "por hardlinks" }
+                Cifra { visible: !!filaRuta.c.desperdicio; valor: filaRuta.c.desperdicio || ""; etiqueta: "en duplicados"; nivel: "neutro" }
+                Cifra { visible: (filaRuta.c.rotos || 0) > 0; valor: String(filaRuta.c.rotos || 0); etiqueta: "enlaces rotos"; nivel: "negativo" }
+                Cifra { visible: (filaRuta.c.ilegibles || 0) > 0; valor: String(filaRuta.c.ilegibles || 0); etiqueta: "sin permiso"; nivel: "neutro" }
+            }
         }
         Kirigami.Separator { Layout.fillWidth: true }
     }
@@ -148,7 +214,11 @@ VentanaBase {
                 onUnir: indices => { const e = studio.operacion.planificarUnion(indices); if (e) ventana.notificar(e, "aviso"); else ventana.instrumento = "operaciones" }
                 onQuitar: indices => { const e = studio.operacion.planificarPapelera(indices); if (e) ventana.notificar(e, "aviso"); else ventana.instrumento = "operaciones" }
             }
-            VistaEnlaces { laboratorio: ventana.lab }
+            VistaHardlinks {
+                laboratorio: ventana.lab
+                onEnlazar: { vistaOperaciones.eleccion = "hardlinks"; vistaOperaciones.pasoVisto = 0; ventana.instrumento = "operaciones" }
+            }
+            VistaSimbolicos { laboratorio: ventana.lab }
             VistaComparar { laboratorio: ventana.lab }
             VistaOperaciones { id: vistaOperaciones; operacion: studio.operacion; ventana: ventana }
             VistaInformes { id: vistaInformes; laboratorio: ventana.lab }
@@ -163,11 +233,24 @@ VentanaBase {
         }
     }
 
-    footer: BarraEstado {
-        resumen: ventana.espacio.carpetaCorta
-        contexto: ventana.lab.resumen
-        tareas: studio.tareas
-        onProgresoPulsado: ventana.mostrarSalida = true
+    // abajo, en todas las vistas, la operación en sus seis pasos; debajo, la barra de estado
+    footer: ColumnLayout {
+        spacing: 0
+        BandaOperacion {
+            Layout.fillWidth: true
+            operacion: studio.operacion
+            acciones: ventana.registro
+            iconos: vistaOperaciones.iconos
+            actual: vistaOperaciones.pasoVisto
+            onElegido: paso => { vistaOperaciones.pasoVisto = paso; ventana.instrumento = "operaciones" }
+        }
+        BarraEstado {
+            Layout.fillWidth: true
+            resumen: ventana.espacio.carpetaCorta
+            contexto: ventana.lab.resumen
+            tareas: studio.tareas
+            onProgresoPulsado: ventana.mostrarSalida = true
+        }
     }
 
     // ------------------------------------------------------------------ carpeta de análisis
@@ -204,8 +287,9 @@ VentanaBase {
         property bool destacado: false
         property string nivel: ""
         spacing: 0
+        visible: valor !== ""
         Kirigami.Heading {
-            level: destacado ? 2 : 4
+            level: destacado ? 3 : 4
             text: valor
             color: nivel === "negativo" ? Kirigami.Theme.negativeTextColor : nivel === "neutro" ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
         }

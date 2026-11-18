@@ -42,8 +42,8 @@ QQC2.SplitView {
                 Item {
                     Layout.fillWidth: true
                     implicitHeight: Kirigami.Units.gridUnit * 0.7
-                    Rectangle { anchors.fill: parent; radius: 2; color: Qt.alpha(Kirigami.Theme.textColor, 0.08) }
-                    Rectangle { width: parent.width * fraccion; height: parent.height; radius: 2; color: Qt.alpha(raiz.colores.color(categoria), 0.8) }
+                    Rectangle { anchors.fill: parent; color: Qt.alpha(Kirigami.Theme.textColor, 0.08) }
+                    Rectangle { width: parent.width * fraccion; height: parent.height; color: Qt.alpha(raiz.colores.color(categoria), 0.8) }
                 }
                 QQC2.Label { text: texto; color: Kirigami.Theme.disabledTextColor; Layout.preferredWidth: Kirigami.Units.gridUnit * 10; horizontalAlignment: Text.AlignRight }
             }

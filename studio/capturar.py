@@ -21,12 +21,16 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 
 
-def _poner_forma(raiz, forma: str) -> None:
-    """La forma del mapa (rectángulos o anillos) en la VistaMapa de la ventana."""
+def _poner_forma(raiz, forma: str, color: str = "", arbol: bool = False) -> None:
+    """La forma del mapa (rectángulos o anillos), el color de los anillos y el árbol en la VistaMapa de la ventana."""
     from gui_comun.qt import QObject
     for hijo in raiz.findChildren(QObject):
         if hijo.property("forma") in ("rectangulos", "anillos"):
-            hijo.setProperty("forma", forma)
+            if forma:
+                hijo.setProperty("forma", forma)
+            if color:
+                hijo.setProperty("modo", color)
+            hijo.setProperty("conArbol", arbol)
 
 
 def main() -> int:
@@ -34,14 +38,17 @@ def main() -> int:
     parser.add_argument("salida")
     parser.add_argument("--esquema", help="archivo .colors de KDE (relanza con XDG_CONFIG_HOME temporal)")
     parser.add_argument("--carpeta", default="", help="carpeta de trabajo (por omisión, la raíz del espacio de trabajo)")
-    parser.add_argument("--instrumento", default="mapa", help="mapa · extensiones · duplicados · enlaces · comparar · operaciones · informes")
+    parser.add_argument("--instrumento", default="mapa", help="mapa · extensiones · duplicados · hardlinks · simbolicos · comparar · operaciones · informes")
     parser.add_argument("--muestra", action="store_true", help="la carpeta inventada de muestra.py, con HOME temporal")
     parser.add_argument("--entrar", default="", help="carpeta (relativa) en la que entra el mapa")
     parser.add_argument("--ver", default="", choices=("", "estructura"), help="en Informes: el árbol de la carpeta con sus opciones")
     parser.add_argument("--operacion", default="", choices=("", "carpetas", "hardlinks", "unir", "papelera", "renombrar"), help="planifica esa operación")
-    parser.add_argument("--paso", type=int, default=-1, help="el paso de la operación que se muestra (0…5)")
+    parser.add_argument("--paso", type=int, default=-1, help="el paso de la operación que se muestra (0 planear … 5 deshacer)")
     parser.add_argument("--paleta", default=None, help="abre la paleta de órdenes con este texto")
     parser.add_argument("--forma", default="", choices=("", "rectangulos", "anillos"), help="el mapa en rectángulos o en anillos")
+    parser.add_argument("--color", default="", choices=("", "carpeta", "tipo"), help="el color de los anillos: por carpeta o por tipo")
+    parser.add_argument("--arbol", action="store_true", help="el árbol de carpetas a la izquierda del mapa")
+    parser.add_argument("--aplicar", action="store_true", help="aplica la operación planificada (solo con --muestra: sobre la copia temporal)")
     parser.add_argument("--ancho", type=int, default=1360)
     parser.add_argument("--alto", type=int, default=860)
     args = parser.parse_args()
@@ -95,14 +102,14 @@ def main() -> int:
     raiz = app.motor.rootObjects()[0]
     raiz.setProperty("width", args.ancho)
     raiz.setProperty("height", args.alto)
-    raiz.setProperty("instrumento", args.instrumento)
+    raiz.setProperty("instrumento", "hardlinks" if args.instrumento == "enlaces" else args.instrumento)
     lab, op, hl, interfaz = piezas["laboratorio"], piezas["operacion"], piezas["hardlinks"], piezas["interfaz"]
     lab.analizar()
     pasos = []                                   # lo que se hace tras el análisis, en orden
 
     if args.instrumento in ("duplicados", "operaciones") or args.operacion in ("unir", "papelera"):
         pasos.append(lambda: lab.buscarDuplicados(4))
-    if args.instrumento == "enlaces":
+    if args.instrumento in ("enlaces", "hardlinks"):
         pasos.append(hl.detectar)
     if args.instrumento == "comparar":
         pasos.append(lambda: lab.comparar(carpeta + "-v2", False))
@@ -123,8 +130,10 @@ def main() -> int:
     elif args.operacion == "renombrar":
         op.buscar, op.reemplazo, op.filtro, op.recursivo = r"\s+", "-", "*", True
         pasos.append(op.planificarRenombrar)
-    if args.forma:
-        pasos.append(lambda: _poner_forma(raiz, args.forma))
+    if args.forma or args.color or args.arbol:
+        pasos.append(lambda: _poner_forma(raiz, args.forma, args.color, args.arbol))
+    if args.aplicar and args.operacion and os.environ.get("FS_STUDIO_MUESTRA"):       # nunca fuera de la muestra
+        pasos.append(op.ejecutar)
     if args.entrar:
         pasos.append(lambda: lab.irA(os.path.join(carpeta, args.entrar)))
 

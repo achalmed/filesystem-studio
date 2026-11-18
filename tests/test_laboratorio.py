@@ -205,6 +205,9 @@ def test_operacion_carpetas_en_seis_pasos(app, lab):
     op.lista = "nueva/sub\ndocs\n../fuera\n# comentario\notra"
     assert op.planificarCarpetas() == ""
     assert op.paso == 1 and op.tipo == "carpetas" and op.puedeEjecutar
+    # la banda de los seis pasos (2026-11-18): planear, simular y respaldar quedan hechos con el plan
+    assert op.pasos == ["Planear", "Simular", "Respaldar", "Aplicar", "Verificar", "Deshacer"]
+    assert op.alcanzado == 3 and "vacías" in op.respaldo and "aún no" in op.comoDeshacer
     assert sorted(a["rel"] for a in op.afectados.todas()) == ["nueva/sub", "otra"]
     assert {c["motivo"] for c in op.conflictos.todas()} == {"ya existe: se omite", "ruta insegura"}
     assert "Se crearán 2" in op.consecuencias() and "2 se omiten" in op.consecuencias()
@@ -218,10 +221,12 @@ def test_operacion_carpetas_en_seis_pasos(app, lab):
     assert op.comprobados.filas == 2 and all(f["ok"] for f in op.comprobados.todas())
     assert os.path.isfile(op.rutaInforme) and "## 5. Verificación" in op.informe and "**Superada**" in op.informe
     assert not op.puedeEjecutar and op.hayDeshacer
+    assert op.alcanzado == 5 and op.comoDeshacer.startswith("Se puede deshacer")
     (raiz / "otra" / "algo.txt").write_text("x", encoding="utf-8")          # una ya no está vacía: se deja
     op.deshacer()
     _esperar(app, tareas)
     assert not (raiz / "nueva").exists() and (raiz / "otra").is_dir() and op.hayDeshacer
+    assert op.alcanzado == 5                                     # deshecho a medias: el paso 6 no se da por hecho
     op.descartar()
     assert op.paso == 0 and op.afectados.filas == 0
 
@@ -309,6 +314,9 @@ def test_anillos_reparten_la_vuelta():
     assert nivel2[0]["carpeta"] and nivel2[1]["categoria"] == "imagenes"
     assert [x["nombre"] for x in s if x["nivel"] == 3] == ["x.pdf"]
     assert analisis.anillos(raiz, niveles=1)[-1]["nivel"] == 1
+    # la rama (2026-11-18, colorear por carpeta como Filelight): el número del primer anillo, heredado hacia fuera
+    assert [x["rama"] for x in nivel1] == [0, 1, -1]
+    assert {x["rama"] for x in s if x["nivel"] > 1} == {0}
 
 
 @requiere_binding
@@ -318,6 +326,10 @@ def test_laboratorio_actualizar_reanalizar_y_anillos(app, lab):
     _esperar(app, tareas)
     total = l._analisis.raiz.tamano
     assert l.anillos() and abs(max(s["fin"] for s in l.anillos() if s["nivel"] == 1) - 1.0) < 1e-6
+    # lo más pesado lleva la rama (y el color) de su segmento del primer anillo
+    ramas = {s["ruta"]: s["rama"] for s in l.anillos() if s["nivel"] == 1 and not s.get("resto")}
+    for f in l.contenido.todas():
+        assert f["rama"] == ramas.get(f["ruta"], -1), f["nombre"]
     l.irA(str(raiz / "datos"))
     (raiz / "datos" / "nuevo.bin").write_bytes(b"n" * 2500)
     l.actualizar()

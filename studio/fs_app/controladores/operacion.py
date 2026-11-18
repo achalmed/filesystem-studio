@@ -1,5 +1,7 @@
 """fs_app/controladores/operacion.py — una escritura en seis pasos visibles (reingeniería 2026-11-02), sobre
-`services/pasos.py`: 1 Plan · 2 Afectados · 3 Conflictos · 4 Ejecutar · 5 Verificar · 6 Informe.
+`services/pasos.py`. Desde el rediseño del 2026-11-18 (la forma aprobada: la operación abajo, en sus seis pasos) los
+pasos se nombran como la regla del espacio de trabajo: 1 Planear · 2 Simular (lo que se escribe y lo que se omite) ·
+3 Respaldar (con qué se vuelve atrás) · 4 Aplicar · 5 Verificar (y el informe) · 6 Deshacer.
 
 Seis operaciones: crear carpetas en lote (con importar una lista y deshacer: borra las creadas si siguen vacías),
 enlazar con hardlinks las copias idénticas de un nombre (la herramienta del tema de los sitios), unir con hardlinks
@@ -16,13 +18,24 @@ import os
 from gui_comun.modelos import ModeloLista
 from gui_comun.qt import QObject, Property, Signal, Slot
 
-from gui_comun.pasos import PASOS
-
 from fs_app.services import export_service, folder_service, pasos
 
 # el estado de la operación de cada tipo (gui_comun.acciones.OPERACIONES): lo que dice la confirmación
 ESTADO = {"carpetas": "escritura", "hardlinks": "escritura", "unir": "escritura", "papelera": "eliminacion",
           "renombrar": "escritura", "mover": "escritura"}
+
+# los seis pasos, como los nombra la regla del espacio de trabajo (simular, respaldar, aplicar, verificar)
+PASOS = ("Planear", "Simular", "Respaldar", "Aplicar", "Verificar", "Deshacer")
+
+# el paso 3: con qué se vuelve atrás de cada operación, dicho antes de escribir
+RESPALDO = {
+    "carpetas": "Se anota cada carpeta que se crea: «Deshacer» quita las que sigan vacías.",
+    "hardlinks": "No hace falta copia: solo se enlaza contenido idéntico (SHA-256). Se deshace copiando el archivo de nuevo.",
+    "unir": "No hace falta copia: solo se enlaza contenido idéntico (SHA-256). Se deshace copiando el archivo de nuevo.",
+    "papelera": "La papelera guarda cada copia: se recupera desde Dolphin › Papelera hasta que se vacíe.",
+    "renombrar": "Se anota el nombre de antes de cada archivo: «Deshacer» los devuelve mientras sigan libres.",
+    "mover": "Se anota la carpeta de antes de cada archivo: «Deshacer» los devuelve mientras sigan libres.",
+}
 
 
 class Operacion(QObject):
@@ -43,6 +56,7 @@ class Operacion(QObject):
         self._ruta_informe = ""
         self._deshacer: list[str] = []
         self._deshacer_pares: list[tuple[str, str]] = []
+        self._deshecho = False
         self._buscar, self._reemplazo, self._filtro, self._recursivo, self._destino = "", "", "*", False, ""
         self._lista = ""
         self._nombre = ""
@@ -61,6 +75,41 @@ class Operacion(QObject):
     def paso(self) -> int:
         """1 plan hecho · 4 ejecutado · 5 verificado · 6 informe guardado (0 sin plan)."""
         return self._paso
+
+    @Property(int, notify=cambiada)
+    def alcanzado(self) -> int:
+        """Los pasos hechos de los seis de la banda (`PasosEscritura.alcanzado`): planear, simular y respaldar quedan
+        hechos con el plan (el plan es la simulación y nombra con qué se vuelve atrás); aplicar, al ejecutar; verificar,
+        al comprobar en el disco; deshacer, al deshacer."""
+        if self._plan is None:
+            return 0
+        if self._deshecho:
+            return 6
+        return 3 if self._paso < 4 else min(self._paso, 5)
+
+    @Property(str, notify=cambiada)
+    def respaldo(self) -> str:
+        return RESPALDO.get(self._plan.tipo, "") if self._plan else ""
+
+    @Property(str, notify=cambiada)
+    def comoDeshacer(self) -> str:
+        """El paso 6: si se puede deshacer desde aquí y cómo."""
+        p = self._plan
+        if p is None:
+            return ""
+        if self._deshecho:
+            return "Deshecho."
+        if self._deshacer_pares:
+            return "Se puede deshacer: cada archivo vuelve a su nombre y a su carpeta de antes, si siguen libres."
+        if self._deshacer:
+            return "Se puede deshacer: se quitan las carpetas creadas que sigan vacías."
+        if self._paso < 4:
+            return "Nada que deshacer: aún no se ha escrito."
+        if p.tipo in ("hardlinks", "unir"):
+            return "Un hardlink se deshace copiando el archivo de nuevo (Dolphin › Copiar y pegar en su sitio)."
+        if p.tipo == "papelera":
+            return "Las copias se recuperan desde Dolphin › Papelera (Restaurar) hasta que se vacíe."
+        return "Nada que deshacer: lo escrito ya cambió desde entonces."
 
     @Property(str, notify=cambiada)
     def tipo(self) -> str:
@@ -141,6 +190,7 @@ class Operacion(QObject):
 
     def _poner(self, plan: pasos.Plan) -> None:
         self._plan, self._paso, self._resultado, self._verificacion = plan, 1, {}, None
+        self._deshecho = False
         self._informe = self._ruta_informe = ""
         rel = lambda r: os.path.relpath(r, plan.carpeta) if r.startswith("/") else r
         self._afectados.poner([dict(a, rel=rel(a["ruta"])) for a in plan.afectados])
@@ -336,6 +386,7 @@ class Operacion(QObject):
             def vuelto(r):
                 vueltos, quedan = r
                 self._deshacer_pares = quedan
+                self._deshecho = vueltos > 0 and not quedan
                 self.espacio.registrar("Operaciones", f"Deshecho: {vueltos} archivo(s) a su nombre, {len(quedan)} no", self.espacio.carpeta)
                 self.aviso.emit(f"Deshecho: {vueltos} archivo(s) vuelven a su nombre" + (f"; {len(quedan)} no (su nombre de antes ya está ocupado)" if quedan else ""),
                                 "positivo" if not quedan else "aviso")
@@ -351,6 +402,7 @@ class Operacion(QObject):
         def listo(r):
             quitadas, quedan = r
             self._deshacer = quedan
+            self._deshecho = quitadas > 0 and not quedan
             self.espacio.registrar("Operaciones", f"Deshecho: {quitadas} carpeta(s) quitadas, {len(quedan)} no vacías", self.espacio.carpeta)
             self.aviso.emit(f"Deshecho: {quitadas} carpeta(s) quitadas" + (f"; {len(quedan)} no estaban vacías y se dejaron" if quedan else ""),
                             "positivo" if not quedan else "aviso")

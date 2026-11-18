@@ -25,17 +25,22 @@ a este archivo. Léase antes: `estado.md`, `README.md`, `docs/reingenieria.md` (
   base (`VentanaBase`), `ArbolDatos`, `TablaDatos`, `Grafico`, `CampoRuta`, los diálogos de KDE, `escritorio`
   (Dolphin), los errores presentables, las acciones con su estado, las tareas, la consola, los modelos. Un arreglo ahí
   se hace en `gui-comun` y lo prueban los studios; aquí solo queda lo propio del laboratorio.
-- **Es un laboratorio, no un explorador** (`docs/reingenieria.md`): una carpeta de análisis y siete instrumentos; el
-  Mapa (árbol con tamaños + treemap) es el protagonista. **Toda escritura va en seis pasos** (`studio/fs_app/services/pasos.py`,
-  `studio/fs_app/controladores/operacion.py`): plan, afectados, conflictos, ejecutar (confirmado, `operacion="escritura"`), verificar
-  (en el disco, aparte del éxito), informe. F5 solo lee. El análisis cuenta cada inodo una vez y no excluye nada.
+- **Es un laboratorio, no un explorador** (`docs/reingenieria.md`): una carpeta de análisis y ocho instrumentos. **La
+  forma propia (la que aprobó el autor, `docs/decisiones.md` §6), como Filelight**: mandan los anillos del espacio
+  (tocar uno entra en esa carpeta), arriba la ruta como migas, a la derecha lo más pesado con su barra del color de su
+  segmento, abajo la operación en sus seis pasos (`BandaOperacion`), duplicados y hardlinks como vistas propias; no se
+  homogeneiza con los demás studios. **Toda escritura va en seis pasos** (`studio/fs_app/services/pasos.py`,
+  `studio/fs_app/controladores/operacion.py`): planear, simular (afectados y conflictos), respaldar (con qué se vuelve
+  atrás), aplicar (confirmado, `operacion="escritura"`), verificar (en el disco, aparte del éxito, con su informe),
+  deshacer. F5 solo lee. El análisis cuenta cada inodo una vez y no excluye nada.
 - **Python no construye interfaz y QML no ejecuta procesos** (`gui-comun/docs/arquitectura-qml-kirigami.md` §4.2):
   los controladores (`studio/fs_app/controladores/`) exponen modelos, propiedades y `@Slot`; el QML
   (`studio/fs_app/qml/`) pinta y pide. Toda escritura pasa por `services/`; lo largo corre en `gui_comun.tareas` con
   progreso y cancelación. Cada operación existe una sola vez, en `studio/fs_app/aplicacion.py` (`Acciones`), con su
-  estado, y aparece en menú y paleta desde ahí; F5 analiza y Ctrl+Intro ejecuta el paso 4 tras confirmar (regla 3 del
-  workspace). Cero colores propios en QML (los de las categorías se derivan del acento: `ColoresCategoria.qml`);
-  ningún nombre ni logotipo dentro.
+  estado, y aparece en menú y paleta desde ahí; F5 analiza y Ctrl+Intro aplica (el paso 4) tras confirmar (regla 3 del
+  workspace). Cero colores propios en QML: los anillos y las categorías, de `PaletaCategorica`
+  de gui-comun (`ColoresCategoria.qml`); el verde del studio solo en el icono del lanzador y «Acerca de»; ningún nombre
+  ni logotipo dentro. Los avisos sin decisión, a las notificaciones de KDE (`ventana.notificar`).
 - **Corre con el Python del sistema** (`/usr/bin/python3`: `main.py`, `install.sh`, el `.desktop`, `suite.yml`):
   su Qt es el que trae Kirigami. El PySide6 de Anaconda no sirve; nada de QtWidgets en el studio.
 - **Nombres que despistan**: el árbol es `script_proyect_tree` (con esa grafía) y escribe `estructura.txt`, un

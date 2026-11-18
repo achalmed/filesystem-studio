@@ -45,7 +45,7 @@ Item {
             z: modelData.nivel
             QQC2.Label {
                 visible: celda.grande && (celda.carpeta || celda.modelData.nivel === 1 || celda.height > Kirigami.Units.gridUnit * 2)
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 3 }
+                anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: Kirigami.Units.smallSpacing; rightMargin: Kirigami.Units.smallSpacing }
                 text: celda.modelData.nombre + (celda.carpeta || celda.height > Kirigami.Units.gridUnit * 2 ? "  " + celda.modelData.texto : "")
                 elide: Text.ElideRight
                 font: celda.carpeta ? Kirigami.Theme.defaultFont : Kirigami.Theme.smallFont
