@@ -19,12 +19,12 @@ QQC2.SplitView {
         QQC2.SplitView.preferredWidth: Kirigami.Units.gridUnit * 22
         spacing: 0
         Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Generar" }
-        QQC2.ItemDelegate {
-            Layout.fillWidth: true; text: "Informe de auditoría de la carpeta"; icon.name: "text-markdown"; highlighted: raiz.viendo === "auditoria"
+        Opcion {
+            text: "Informe de auditoría de la carpeta"; icon.name: "view-list-text"; highlighted: raiz.viendo === "auditoria"
             onClicked: { raiz.viendo = "auditoria"; raiz.laboratorio.generarInforme() }
         }
-        QQC2.ItemDelegate {
-            Layout.fillWidth: true; text: "Árbol de la carpeta (estructura)"; icon.name: "view-list-tree"; highlighted: raiz.viendo === "estructura"
+        Opcion {
+            text: "Árbol de la carpeta (estructura)"; icon.name: "view-list-tree"; highlighted: raiz.viendo === "estructura"
             onClicked: { raiz.viendo = "estructura"; studio.arbol.ejecutar() }
         }
         Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Reportes anteriores" }
@@ -36,7 +36,7 @@ QQC2.SplitView {
             model: studio.reportes.modelo
             QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
             Accessible.name: "Reportes anteriores"
-            delegate: QQC2.ItemDelegate {
+            delegate: Opcion {
                 id: rep
                 required property int index
                 readonly property var d: studio.reportes.datos(studio.reportes.modelo.filaOrigen(index))
@@ -46,9 +46,17 @@ QQC2.SplitView {
                 Accessible.name: (d.nombre || "") + ", " + (d.cuando || "")
                 contentItem: ColumnLayout {
                     spacing: 0
-                    QQC2.Label { text: rep.d.nombre || ""; elide: Text.ElideMiddle; Layout.fillWidth: true; opacity: rep.d.existe ? 1 : 0.5 }
-                    QQC2.Label { text: (rep.d.modulo || "") + " · " + (rep.d.cuando || "") + (rep.d.existe ? "" : " · ya no existe"); color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
+                    QQC2.Label { text: rep.d.nombre || ""; elide: Text.ElideMiddle; Layout.fillWidth: true; opacity: rep.d.existe ? 1 : 0.5; font.weight: rep.highlighted ? Font.DemiBold : Font.Normal }
+                    QQC2.Label { text: (rep.d.modulo || "") + " · " + (rep.d.cuando || "") + (rep.d.existe ? "" : " · ya no existe"); color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; elide: Text.ElideRight; Layout.fillWidth: true }
                 }
+            }
+            Kirigami.PlaceholderMessage {
+                anchors.centerIn: parent
+                width: parent.width - Kirigami.Units.gridUnit * 2
+                visible: lista.count === 0
+                icon.name: "document-open-recent-symbolic"
+                text: "Aún no hay reportes"
+                explanation: "Cada informe, árbol o detección que se guarde aparece aquí para volver a leerlo."
             }
         }
     }
@@ -73,7 +81,7 @@ QQC2.SplitView {
                     onClicked: raiz.viendo === "reporte" ? studio.reportes.abrir(studio.reportes.filaActual) : studio.espacio.abrir(raiz.laboratorio.rutaInforme)
                 }
                 QQC2.ToolButton {
-                    text: "Mostrar en Dolphin"; icon.name: "system-file-manager"; display: QQC2.AbstractButton.TextBesideIcon
+                    text: "Mostrar en Dolphin"; icon.name: "folder-open-symbolic"; display: QQC2.AbstractButton.TextBesideIcon
                     enabled: raiz.viendo === "reporte" || (raiz.viendo === "auditoria" && raiz.laboratorio.rutaInforme !== "")
                     onClicked: studio.espacio.abrirDolphin(raiz.viendo === "reporte" ? studio.reportes.datos(studio.reportes.filaActual).ruta : raiz.laboratorio.rutaInforme)
                 }
@@ -86,13 +94,14 @@ QQC2.SplitView {
             readonly property var a: studio.arbol
             Layout.fillWidth: true
             visible: raiz.viendo === "estructura"
-            padding: Kirigami.Units.smallSpacing
+            padding: Kirigami.Units.largeSpacing
+            background: Rectangle { color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.03) }
             GridLayout {
                 anchors.fill: parent
                 columns: 2
                 columnSpacing: Kirigami.Units.largeSpacing
                 rowSpacing: Kirigami.Units.smallSpacing
-                QQC2.Label { text: "Opciones:" }
+                QQC2.Label { text: "Opciones:"; color: Kirigami.Theme.disabledTextColor; Layout.alignment: Qt.AlignRight | Qt.AlignVCenter }
                 Flow {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.largeSpacing
@@ -105,19 +114,19 @@ QQC2.SplitView {
                         QQC2.ComboBox { model: opcionesArbol.a.formatos; currentIndex: opcionesArbol.a.formatos.indexOf(opcionesArbol.a.formato); onActivated: opcionesArbol.a.formato = currentText; Accessible.name: "Formato" }
                     }
                     QQC2.CheckBox { text: "Tamaños y fechas (txt y md)"; checked: opcionesArbol.a.conMeta; onToggled: opcionesArbol.a.conMeta = checked }
-                    QQC2.Button { text: "Generar vista previa"; icon.name: "view-refresh"; enabled: !studio.tareas.activa; onClicked: opcionesArbol.a.ejecutar() }
+                    BotonPrincipal { text: "Generar vista previa"; icon.name: "view-refresh"; enabled: !studio.tareas.activa; onClicked: opcionesArbol.a.ejecutar() }
                 }
-                QQC2.Label { text: "Excluir carpetas:" }
+                QQC2.Label { text: "Excluir carpetas:"; color: Kirigami.Theme.disabledTextColor; Layout.alignment: Qt.AlignRight | Qt.AlignVCenter }
                 QQC2.TextField {
-                    Layout.fillWidth: true; text: opcionesArbol.a.excluirCarpetas; placeholderText: ".git, node_modules, _site"
+                    Layout.fillWidth: true; text: opcionesArbol.a.excluirCarpetas; QQC2.ToolTip.text: text; QQC2.ToolTip.visible: hovered && text !== ""; QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay; placeholderText: ".git, node_modules, _site"
                     onTextChanged: if (!activeFocus) cursorPosition = 0; onEditingFinished: opcionesArbol.a.excluirCarpetas = text; onAccepted: opcionesArbol.a.ejecutar(); Accessible.name: "Excluir carpetas"
                 }
-                QQC2.Label { text: "Excluir archivos:" }
+                QQC2.Label { text: "Excluir archivos:"; color: Kirigami.Theme.disabledTextColor; Layout.alignment: Qt.AlignRight | Qt.AlignVCenter }
                 QQC2.TextField {
-                    Layout.fillWidth: true; text: opcionesArbol.a.excluirArchivos; placeholderText: "*.log, *.aux"
+                    Layout.fillWidth: true; text: opcionesArbol.a.excluirArchivos; QQC2.ToolTip.text: text; QQC2.ToolTip.visible: hovered && text !== ""; QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay; placeholderText: "*.log, *.aux"
                     onTextChanged: if (!activeFocus) cursorPosition = 0; onEditingFinished: opcionesArbol.a.excluirArchivos = text; onAccepted: opcionesArbol.a.ejecutar(); Accessible.name: "Excluir archivos"
                 }
-                QQC2.Label { text: "Proyectos:" }
+                QQC2.Label { text: "Proyectos:"; color: Kirigami.Theme.disabledTextColor; Layout.alignment: Qt.AlignRight | Qt.AlignVCenter }
                 Flow {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.largeSpacing
@@ -139,13 +148,24 @@ QQC2.SplitView {
             }
         }
         Kirigami.Separator { Layout.fillWidth: true; visible: opcionesArbol.visible }
+        // el informe y los reportes en Markdown se leen como documento (VistaInforme); el árbol y lo demás, como texto
+        readonly property bool comoDocumento: raiz.viendo === "auditoria" || (raiz.viendo === "reporte" && studio.reportes.esMarkdown(studio.reportes.filaActual))
+        VistaInforme {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: parent.comoDocumento
+            texto: !visible ? "" : raiz.viendo === "auditoria" ? raiz.laboratorio.informe : studio.reportes.contenido(studio.reportes.filaActual)
+            mensajeVacio: raiz.viendo === "auditoria" ? "Analice la carpeta (F5) y genere el informe" : "Elija un reporte"
+            nombreAccesible: "Informe"
+        }
         VistaTexto {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            markdown: raiz.viendo !== "estructura" && (raiz.viendo === "auditoria" || studio.reportes.esMarkdown(studio.reportes.filaActual))
-            texto: raiz.viendo === "auditoria" ? raiz.laboratorio.informe : raiz.viendo === "estructura" ? studio.arbol.texto : studio.reportes.contenido(studio.reportes.filaActual)
-            mensajeVacio: raiz.viendo === "auditoria" ? "Analice la carpeta (F5) y genere el informe" : raiz.viendo === "estructura" ? "Genere la estructura" : "Elija un reporte"
-            nombreAccesible: "Informe"
+            visible: !parent.comoDocumento
+            texto: !visible ? "" : raiz.viendo === "estructura" ? studio.arbol.texto : studio.reportes.contenido(studio.reportes.filaActual)
+            mensajeVacio: raiz.viendo === "estructura" ? "Genere la estructura" : "Elija un reporte"
+            iconoVacio: "view-list-tree"
+            nombreAccesible: raiz.viendo === "estructura" ? "Estructura de la carpeta" : "Reporte"
         }
     }
     GuardarComo {
@@ -154,5 +174,32 @@ QQC2.SplitView {
         filtros: studio.arbol.filtrosExportar
         carpetaInicial: studio.arbol.rutaSugerida().split("/").slice(0, -1).join("/")
         onElegido: ruta => studio.arbol.exportar(ruta)
+    }
+
+    // una entrada de la lista de la izquierda, con la elegida teñida y su marca
+    component Opcion: QQC2.ItemDelegate {
+        id: opcion
+        Layout.fillWidth: true
+        hoverEnabled: true
+        leftInset: Kirigami.Units.smallSpacing / 2
+        rightInset: Kirigami.Units.smallSpacing / 2
+        topInset: 1
+        bottomInset: 1
+        leftPadding: Kirigami.Units.largeSpacing
+        font.weight: highlighted ? Font.DemiBold : Font.Normal
+        background: FondoFila { fila: opcion }
+        // el texto conserva su color sobre el tinte (el del estilo pasaría al de la selección, pensado para el bloque lleno)
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.smallSpacing
+            Kirigami.Icon {
+                visible: opcion.icon.name !== ""
+                source: opcion.icon.name
+                implicitWidth: Kirigami.Units.iconSizes.small
+                implicitHeight: implicitWidth
+                color: Kirigami.Theme.textColor
+                isMask: true
+            }
+            QQC2.Label { text: opcion.text; font: opcion.font; elide: Text.ElideRight; Layout.fillWidth: true }
+        }
     }
 }

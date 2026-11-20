@@ -23,11 +23,14 @@ ColumnLayout {
     Kirigami.Separator { Layout.fillWidth: true }
     RowLayout {
         Layout.fillWidth: true
-        Layout.leftMargin: Kirigami.Units.smallSpacing
+        Layout.leftMargin: Kirigami.Units.largeSpacing
         Layout.rightMargin: Kirigami.Units.smallSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing / 2
+        Layout.bottomMargin: Kirigami.Units.smallSpacing / 2
         spacing: Kirigami.Units.smallSpacing
         Kirigami.Icon {
-            source: raiz.hayPlan ? (raiz.iconos[raiz.operacion.tipo] || "system-run") : "view-list-details"
+            visible: raiz.hayPlan                 // sin plan, solo el texto tenue (antes, un icono de cuadrícula sin sentido)
+            source: raiz.iconos[raiz.operacion.tipo] || "system-run"
             implicitWidth: Kirigami.Units.iconSizes.small
             implicitHeight: implicitWidth
             color: raiz.operacion.bloqueado ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
@@ -53,7 +56,7 @@ ColumnLayout {
                       ""]
             onElegido: paso => raiz.elegido(paso)
         }
-        BotonAccion { visible: raiz.operacion.puedeEjecutar; accion: raiz.acciones.accion("op.ejecutar"); conTexto: true }
+        BotonPrincipal { visible: raiz.operacion.puedeEjecutar; accion: raiz.acciones.accion("op.ejecutar"); Layout.topMargin: Kirigami.Units.smallSpacing / 2; Layout.bottomMargin: Kirigami.Units.smallSpacing / 2 }
         BotonAccion { visible: raiz.operacion.hayDeshacer; accion: raiz.acciones.accion("op.deshacer"); conTexto: true }
     }
 }

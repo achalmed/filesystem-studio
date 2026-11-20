@@ -111,7 +111,7 @@ Item {
     Column {
         anchors.centerIn: parent
         width: raiz.centro * 1.6
-        QQC2.Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: raiz.laboratorio ? raiz.laboratorio.nodoActual.nombre || "" : ""; elide: Text.ElideMiddle; font.bold: true }
+        QQC2.Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: raiz.laboratorio ? raiz.laboratorio.nodoActual.nombre || "" : ""; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 2; elide: Text.ElideRight; font.bold: true }
         QQC2.Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: raiz.laboratorio ? raiz.laboratorio.nodoActual.tamano || "" : ""; font: Kirigami.Theme.smallFont; color: Kirigami.Theme.disabledTextColor }
         QQC2.Label {
             width: parent.width; horizontalAlignment: Text.AlignHCenter

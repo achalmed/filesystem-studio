@@ -16,6 +16,16 @@ QQC2.SplitView {
     ColumnLayout {
         QQC2.SplitView.fillWidth: true
         spacing: 0
+        // el título del gráfico como título (antes, una anotación con borde dentro del gráfico, que parecía una ayuda)
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            visible: raiz.laboratorio.hayAnalisis
+            Kirigami.Heading { level: 4; text: "Las doce extensiones que más ocupan"; Layout.fillWidth: true; elide: Text.ElideRight }
+            QQC2.Label { text: "en MB"; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
+        }
         Grafico {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -23,7 +33,6 @@ QQC2.SplitView {
             yMinimo: 0
             yMaximo: raiz.laboratorio.barrasExtensiones.maximo || 1
             etiquetaY: "MB"
-            anotacion: "las doce extensiones que más ocupan"
             mensajeVacio: "Analice la carpeta (F5)"
             nombreAccesible: "Espacio por extensión"
         }
@@ -38,20 +47,23 @@ QQC2.SplitView {
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.largeSpacing
                 Layout.rightMargin: Kirigami.Units.largeSpacing
+                Layout.topMargin: Kirigami.Units.smallSpacing / 2
+                spacing: Kirigami.Units.largeSpacing
                 QQC2.Label { text: nombre; Layout.preferredWidth: Kirigami.Units.gridUnit * 7 }
+                // la cifra junto a su barra (antes, al otro extremo de la fila)
+                QQC2.Label { text: texto; color: Kirigami.Theme.disabledTextColor; font.features: { "tnum": 1 }; Layout.preferredWidth: Kirigami.Units.gridUnit * 9; horizontalAlignment: Text.AlignRight }
                 Item {
                     Layout.fillWidth: true
-                    implicitHeight: Kirigami.Units.gridUnit * 0.7
-                    Rectangle { anchors.fill: parent; color: Qt.alpha(Kirigami.Theme.textColor, 0.08) }
-                    Rectangle { width: parent.width * fraccion; height: parent.height; color: Qt.alpha(raiz.colores.color(categoria), 0.8) }
+                    implicitHeight: Kirigami.Units.smallSpacing * 2
+                    Rectangle { anchors.fill: parent; radius: height / 2; color: Qt.alpha(Kirigami.Theme.textColor, 0.08) }
+                    Rectangle { width: Math.max(height, parent.width * fraccion); height: parent.height; radius: height / 2; color: Qt.alpha(raiz.colores.color(categoria), 0.85) }
                 }
-                QQC2.Label { text: texto; color: Kirigami.Theme.disabledTextColor; Layout.preferredWidth: Kirigami.Units.gridUnit * 10; horizontalAlignment: Text.AlignRight }
             }
         }
-        Item { Layout.preferredHeight: Kirigami.Units.smallSpacing }
+        Item { Layout.preferredHeight: Kirigami.Units.largeSpacing }
     }
     ColumnLayout {
-        QQC2.SplitView.preferredWidth: Kirigami.Units.gridUnit * 26
+        QQC2.SplitView.preferredWidth: Kirigami.Units.gridUnit * 28
         spacing: 0
         QQC2.ToolBar {
             Layout.fillWidth: true
@@ -66,7 +78,7 @@ QQC2.SplitView {
             Layout.fillHeight: true
             modelo: raiz.laboratorio.extensiones
             mensajeVacio: "Sin analizar"
-            columnas: [{ ancho: 0, minimo: 6, mono: true }, { ancho: 7, secundaria: true }, { ancho: 4.5, alinear: "derecha" }, { ancho: 5, alinear: "derecha", mono: true }, { ancho: 4, alinear: "derecha", secundaria: true }]
+            columnas: [{ ancho: 0, minimo: 6, mono: true }, { ancho: 6.5, secundaria: true }, { ancho: 4, alinear: "derecha" }, { ancho: 5, alinear: "derecha", mono: true }, { ancho: 4, alinear: "derecha", secundaria: true }]
         }
     }
     GuardarComo {

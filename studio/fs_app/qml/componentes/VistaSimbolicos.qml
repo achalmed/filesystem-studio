@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import GuiComun
 
 ColumnLayout {
     id: raiz
@@ -30,17 +31,23 @@ ColumnLayout {
             required property bool roto
             required property bool fuera
             width: ListView.view.width
+            hoverEnabled: true
+            leftInset: Kirigami.Units.smallSpacing / 2
+            rightInset: Kirigami.Units.smallSpacing / 2
+            leftPadding: Kirigami.Units.largeSpacing
+            background: FondoFila { fila: fila }
             onDoubleClicked: studio.espacio.abrirDolphin(ruta)
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: menuRuta.abrirEn(fila.ruta, false) }
             Accessible.name: rel + " apunta a " + destino + (roto ? ", roto" : "")
             contentItem: RowLayout {
-                Kirigami.Icon { source: fila.roto ? "emblem-error" : "emblem-symbolic-link"; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
+                // el mismo icono monocromo para todos: el estado lo dice su etiqueta (antes, un círculo rojo de error)
+                Kirigami.Icon { source: "edit-link"; isMask: true; color: fila.roto ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
                 QQC2.Label { text: fila.rel; elide: Text.ElideMiddle; Layout.fillWidth: true }
                 QQC2.Label { text: "→ " + fila.destino; font.family: Kirigami.Theme.fixedWidthFont.family; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 20; color: fila.roto ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor }
-                QQC2.Label { visible: fila.roto || fila.fuera; text: fila.roto ? "roto" : "fuera de la carpeta"; color: fila.roto ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor; font: Kirigami.Theme.smallFont }
+                EtiquetaNivel { visible: fila.roto || fila.fuera; text: fila.roto ? "roto" : "fuera de la carpeta"; nivel: fila.roto ? "negativo" : "neutro" }
             }
         }
-        Kirigami.PlaceholderMessage { anchors.centerIn: parent; visible: lista.count === 0; text: raiz.laboratorio.hayAnalisis ? "Sin enlaces simbólicos" : "Analice la carpeta (F5)"; icon.name: "emblem-symbolic-link" }
+        Kirigami.PlaceholderMessage { anchors.centerIn: parent; visible: lista.count === 0; text: raiz.laboratorio.hayAnalisis ? "Sin enlaces simbólicos" : "Analice la carpeta (F5)"; icon.name: "edit-link" }
     }
     MenuRuta { id: menuRuta }
 }

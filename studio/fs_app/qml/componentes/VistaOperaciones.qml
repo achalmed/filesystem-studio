@@ -44,32 +44,49 @@ ColumnLayout {
         }
     }
 
+    // las operaciones, en un pozo (gui-comun 4.2): la elegida teñida y con borde
     QQC2.ToolBar {
         Layout.fillWidth: true
         RowLayout {
             anchors.fill: parent
-            QQC2.ToolButton { text: "Crear carpetas en lote"; icon.name: "folder-new"; checkable: true; checked: raiz.eleccion === "carpetas"; onClicked: { raiz.eleccion = "carpetas"; raiz.pasoVisto = 0 } }
-            QQC2.ToolButton { text: "Enlazar copias de un nombre"; icon.name: "insert-link"; checkable: true; checked: raiz.eleccion === "hardlinks"; onClicked: { raiz.eleccion = "hardlinks"; raiz.pasoVisto = 0 } }
-            QQC2.ToolButton { text: "Duplicados"; icon.name: "edit-copy"; checkable: true; checked: raiz.eleccion === "unir"; onClicked: { raiz.eleccion = "unir"; raiz.pasoVisto = 0 } }
-            QQC2.ToolButton { text: "Renombrar en lote"; icon.name: "edit-rename"; checkable: true; checked: raiz.eleccion === "renombrar"; onClicked: { raiz.eleccion = "renombrar"; raiz.pasoVisto = 0 } }
-            QQC2.ToolButton { text: "Mover en lote"; icon.name: "transform-move"; checkable: true; checked: raiz.eleccion === "mover"; onClicked: { raiz.eleccion = "mover"; raiz.pasoVisto = 0 } }
+            SelectorSegmentado {
+                Layout.leftMargin: Kirigami.Units.smallSpacing
+                titulo: "Operación"
+                opciones: [{ clave: "carpetas", texto: "Crear carpetas en lote", icono: "folder-new" },
+                           { clave: "hardlinks", texto: "Enlazar copias de un nombre", icono: "insert-link" },
+                           { clave: "unir", texto: "Duplicados", icono: "edit-copy", descripcion: "Unir duplicados con hardlinks o mandar las copias a la papelera" },
+                           { clave: "renombrar", texto: "Renombrar en lote", icono: "edit-rename" },
+                           { clave: "mover", texto: "Mover en lote", icono: "transform-move" }]
+                onElegida: clave => { raiz.eleccion = clave; raiz.pasoVisto = 0 }
+                Binding on actual { value: raiz.eleccion }
+            }
             Item { Layout.fillWidth: true }
         }
     }
 
-    // el paso que se ve, en una línea (los seis están en la banda de abajo)
-    RowLayout {
+    // el paso que se ve y el plan, en una cabecera con aire (los seis pasos están en la banda de abajo)
+    ColumnLayout {
         Layout.fillWidth: true
-        Layout.margins: Kirigami.Units.smallSpacing
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
         visible: raiz.hayPlan
-        Kirigami.Heading { level: 4; text: (raiz.pasoVisto + 1) + " · " + raiz.operacion.pasos[raiz.pasoVisto] }
+        spacing: Kirigami.Units.smallSpacing
+        RowLayout {
+            Layout.fillWidth: true
+            Kirigami.Heading { level: 3; text: (raiz.pasoVisto + 1) + " · " + raiz.operacion.pasos[raiz.pasoVisto]; Layout.fillWidth: true; elide: Text.ElideRight }
+            QQC2.Button { visible: raiz.operacion.paso < 4; text: "Descartar el plan"; icon.name: "edit-clear"; onClicked: raiz.operacion.descartar() }
+        }
         QQC2.Label {
             Layout.fillWidth: true
-            text: raiz.operacion.titulo + " · " + raiz.operacion.descripcion
+            text: "<b>" + raiz.operacion.titulo + "</b> · " + raiz.operacion.descripcion
+            textFormat: Text.StyledText
             color: Kirigami.Theme.disabledTextColor
+            wrapMode: Text.WordWrap
+            maximumLineCount: 3
             elide: Text.ElideRight
         }
-        QQC2.Button { visible: raiz.operacion.paso < 4; text: "Descartar el plan"; icon.name: "edit-clear"; onClicked: raiz.operacion.descartar() }
     }
     Kirigami.Separator { Layout.fillWidth: true; visible: raiz.hayPlan }
 
@@ -82,7 +99,7 @@ ColumnLayout {
             Kirigami.FormLayout {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing
-                QQC2.Label { Kirigami.FormData.label: "Carpeta:"; text: studio.espacio.carpeta; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 30 }
+                QQC2.Label { Kirigami.FormData.label: "Carpeta:"; text: studio.espacio.carpetaCorta; font.weight: Font.DemiBold; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 30 }
                 QQC2.ScrollView {
                     visible: raiz.eleccion === "carpetas"
                     Kirigami.FormData.label: "Carpetas (una por línea):"
@@ -93,7 +110,8 @@ ColumnLayout {
                 QQC2.Button { visible: raiz.eleccion === "carpetas"; text: "Importar una lista…"; icon.name: "document-import"; onClicked: importar.abrir(studio.espacio.carpeta) }
                 QQC2.TextField { visible: raiz.eleccion === "hardlinks"; Kirigami.FormData.label: "Nombre exacto:"; text: raiz.operacion.nombre; onTextEdited: raiz.operacion.nombre = text; placeholderText: "_metadata.yml"; Layout.preferredWidth: Kirigami.Units.gridUnit * 18 }
                 QQC2.TextField { visible: raiz.eleccion === "hardlinks"; Kirigami.FormData.label: "Excluir carpetas:"; text: raiz.operacion.exclusiones; onTextEdited: raiz.operacion.exclusiones = text; Layout.preferredWidth: Kirigami.Units.gridUnit * 24 }
-                QQC2.Label { visible: raiz.eleccion === "unir"; text: "Elija en Duplicados un grupo (o todos) y pulse «Unir…» (hardlinks) o «Quitar las copias…» (a la papelera): el plan aparece aquí."; wrapMode: Text.WordWrap; Layout.maximumWidth: Kirigami.Units.gridUnit * 30 }
+                QQC2.Label { visible: raiz.eleccion === "unir"; text: raiz.hayPlan ? "El plan de los duplicados está hecho: en «2 Simular» se ve qué se escribe y qué se omite."
+                                          : "Elija en Duplicados un grupo (o todos) y pulse «Unir…» (hardlinks) o «Quitar las copias…» (a la papelera): el plan aparece aquí."; wrapMode: Text.WordWrap; Layout.maximumWidth: Kirigami.Units.gridUnit * 30 }
                 QQC2.TextField {
                     visible: raiz.eleccion === "renombrar"; Kirigami.FormData.label: "Buscar (expresión regular):"
                     text: raiz.operacion.buscar; onTextEdited: raiz.operacion.buscar = text; placeholderText: "^IMG_(\\d+)"; font: Kirigami.Theme.fixedWidthFont
@@ -115,11 +133,11 @@ ColumnLayout {
                     text: raiz.operacion.filtro; onTextEdited: raiz.operacion.filtro = text; placeholderText: "*.jpg"; Layout.preferredWidth: Kirigami.Units.gridUnit * 12
                 }
                 QQC2.CheckBox { visible: raiz.eleccion === "renombrar" || raiz.eleccion === "mover"; text: "También en las subcarpetas"; checked: raiz.operacion.recursivo; onToggled: raiz.operacion.recursivo = checked }
-                QQC2.Button { visible: raiz.eleccion !== "unir"; text: "Planear y simular (solo lee)"; icon.name: "view-list-details"; onClicked: raiz.plan() }
+                BotonPrincipal { visible: raiz.eleccion !== "unir"; text: "Planear y simular (solo lee)"; icon.name: "view-list-details"; onClicked: raiz.plan() }
             }
             QQC2.Label {
                 Layout.fillWidth: true
-                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.leftMargin: Kirigami.Units.largeSpacing * 2
                 Layout.rightMargin: Kirigami.Units.largeSpacing
                 text: "Nada se escribe hasta «Aplicar» (paso 4), que se confirma antes; después se verifica en el disco y queda el informe."
                 color: Kirigami.Theme.disabledTextColor
@@ -131,9 +149,10 @@ ColumnLayout {
         ColumnLayout {
             spacing: 0
             Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Se escriben (" + raiz.operacion.afectados.filas + ")" }
-            ListaRutas { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: Kirigami.Units.gridUnit * 12; modelo: raiz.operacion.afectados; campo: "accion"; vacio: "Nada que escribir"; icono: raiz.iconos[raiz.operacion.tipo] || "system-run" }
+            ListaRutas { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: Kirigami.Units.gridUnit * 12; Layout.maximumHeight: Math.max(contentHeight, Kirigami.Units.gridUnit * 4); modelo: raiz.operacion.afectados; campo: "accion"; vacio: "Nada que escribir"; icono: raiz.iconos[raiz.operacion.tipo] || "system-run" }
             Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Se omiten (" + raiz.operacion.conflictos.filas + ")" + (raiz.operacion.bloqueado ? " · uno bloquea: no se puede aplicar" : "") }
-            ListaRutas { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: Kirigami.Units.gridUnit * 4; modelo: raiz.operacion.conflictos; campo: "motivo"; vacio: "Sin conflictos"; icono: "dialog-warning"; color: Kirigami.Theme.neutralTextColor }
+            ListaRutas { Layout.fillWidth: true; Layout.preferredHeight: Math.min(Math.max(contentHeight, Kirigami.Units.gridUnit * 3), Kirigami.Units.gridUnit * 10); modelo: raiz.operacion.conflictos; campo: "motivo"; vacio: "Sin conflictos"; icono: "dialog-warning"; color: Kirigami.Theme.neutralTextColor }
+            Item { Layout.fillHeight: true }
         }
         // 3 · respaldar: con qué se vuelve atrás, antes de escribir
         Kirigami.PlaceholderMessage {
@@ -179,9 +198,9 @@ ColumnLayout {
             RowLayout {
                 Layout.margins: Kirigami.Units.smallSpacing
                 visible: raiz.operacion.rutaInforme !== ""
-                QQC2.Button { text: "Mostrar en Dolphin"; icon.name: "system-file-manager"; onClicked: studio.espacio.abrirDolphin(raiz.operacion.rutaInforme) }
+                QQC2.Button { text: "Mostrar en Dolphin"; icon.name: "folder-open-symbolic"; onClicked: studio.espacio.abrirDolphin(raiz.operacion.rutaInforme) }
             }
-            VistaTexto { Layout.fillWidth: true; Layout.fillHeight: true; texto: raiz.operacion.informe; markdown: true; mensajeVacio: "El informe aparece al terminar"; nombreAccesible: "Informe de la operación" }
+            VistaInforme { Layout.fillWidth: true; Layout.fillHeight: true; texto: raiz.operacion.informe; mensajeVacio: "El informe aparece al terminar"; nombreAccesible: "Informe de la operación" }
         }
         // 6 · deshacer
         Kirigami.PlaceholderMessage {
@@ -214,6 +233,10 @@ ColumnLayout {
             id: f
             required property var model
             width: ListView.view.width
+            hoverEnabled: true
+            leftInset: Kirigami.Units.smallSpacing / 2
+            rightInset: Kirigami.Units.smallSpacing / 2
+            background: FondoFila { fila: f }
             onDoubleClicked: studio.espacio.abrirDolphin(model.ruta)
             Accessible.name: model.rel + ": " + model[lista.campo]
             contentItem: RowLayout {
@@ -222,6 +245,13 @@ ColumnLayout {
                 QQC2.Label { text: (f.model[lista.campo] || "") + (lista.campo === "accion" && f.model.detalle ? " " + f.model.detalle : ""); color: f.model.ok === false ? Kirigami.Theme.negativeTextColor : lista.color; elide: Text.ElideRight; Layout.maximumWidth: Kirigami.Units.gridUnit * 24 }
             }
         }
-        Kirigami.PlaceholderMessage { anchors.centerIn: parent; visible: lista.count === 0; text: lista.vacio }
+        QQC2.Label {
+            anchors.left: parent.left
+            anchors.leftMargin: Kirigami.Units.largeSpacing
+            anchors.verticalCenter: parent.verticalCenter
+            visible: lista.count === 0
+            text: lista.vacio
+            color: Kirigami.Theme.disabledTextColor
+        }
     }
 }

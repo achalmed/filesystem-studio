@@ -53,20 +53,38 @@ QQC2.SplitView {
             RowLayout {
                 anchors.fill: parent
                 spacing: 0
-                Boton { icono: "view-list-tree"; texto: "Árbol de carpetas"; checkable: true; checked: raiz.conArbol; onClicked: raiz.conArbol = !raiz.conArbol }
-                QQC2.ToolSeparator {}
-                Boton { icono: "view-statistics"; texto: "El espacio en anillos (como Filelight)"; checkable: true; checked: raiz.forma === "anillos"; onClicked: raiz.forma = "anillos" }
-                Boton { icono: "view-grid"; texto: "El espacio en rectángulos (treemap)"; checkable: true; checked: raiz.forma === "rectangulos"; onClicked: raiz.forma = "rectangulos" }
-                QQC2.ToolSeparator { visible: raiz.forma === "anillos" }
-                QQC2.ToolButton {
-                    visible: raiz.forma === "anillos"
-                    text: "Por carpeta"; checkable: true; checked: raiz.modo === "carpeta"; onClicked: raiz.modo = "carpeta"
-                    QQC2.ToolTip.text: "Cada carpeta del primer anillo con su color, y lo que hay dentro, del mismo"; QQC2.ToolTip.visible: hovered; QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                }
-                QQC2.ToolButton {
-                    visible: raiz.forma === "anillos"
-                    text: "Por tipo"; checkable: true; checked: raiz.modo === "tipo"; onClicked: raiz.modo = "tipo"
-                    QQC2.ToolTip.text: "Cada archivo con el color de su tipo (documentos, imágenes, código…)"; QQC2.ToolTip.visible: hovered; QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                // 2026-11-19: tres pozos (gui-comun 4.2) en vez de botones sueltos: el árbol a un lado; la forma del espacio; y,
+                // en anillos, de qué es el color. Lo elegido va teñido y con borde; nada se confunde con lo de al lado
+                RowLayout {
+                    spacing: Kirigami.Units.largeSpacing
+                    Layout.leftMargin: Kirigami.Units.smallSpacing
+                    GrupoOpciones {
+                        titulo: "Árbol"
+                        OpcionColor {
+                            icon.name: "view-list-tree"
+                            descripcion: raiz.conArbol ? "Ocultar el árbol de carpetas" : "Mostrar el árbol de carpetas a la izquierda"
+                            Accessible.name: "Árbol de carpetas" + (raiz.conArbol ? ", visible" : "")
+                            elegida: raiz.conArbol
+                            compacta: true
+                            onClicked: raiz.conArbol = !raiz.conArbol
+                        }
+                    }
+                    SelectorSegmentado {
+                        titulo: "Forma del espacio"
+                        compacto: true
+                        opciones: [{ clave: "anillos", texto: "", icono: "view-statistics", descripcion: "El espacio en anillos (como Filelight)" },
+                                   { clave: "rectangulos", texto: "", icono: "view-grid", descripcion: "El espacio en rectángulos (treemap)" }]
+                        onElegida: clave => raiz.forma = clave
+                        Binding on actual { value: raiz.forma }
+                    }
+                    SelectorSegmentado {
+                        visible: raiz.forma === "anillos"
+                        titulo: "Color de los anillos"
+                        opciones: [{ clave: "carpeta", texto: "Por carpeta", descripcion: "Cada carpeta del primer anillo con su color, y lo que hay dentro, del mismo" },
+                                   { clave: "tipo", texto: "Por tipo", descripcion: "Cada archivo con el color de su tipo (documentos, imágenes, código…)" }]
+                        onElegida: clave => raiz.modo = clave
+                        Binding on actual { value: raiz.modo }
+                    }
                 }
                 Item { Layout.fillWidth: true }
                 QQC2.Label {
@@ -138,7 +156,7 @@ QQC2.SplitView {
         RowLayout {
             Layout.margins: Kirigami.Units.smallSpacing
             visible: !!raiz.laboratorio.nodoActual.ruta
-            QQC2.Button { text: "Mostrar en Dolphin"; icon.name: "system-file-manager"; onClicked: studio.espacio.abrirDolphin(raiz.elegido || raiz.laboratorio.nodoActual.ruta) }
+            QQC2.Button { text: "Mostrar en Dolphin"; icon.name: "folder-open-symbolic"; onClicked: studio.espacio.abrirDolphin(raiz.elegido || raiz.laboratorio.nodoActual.ruta) }
             QQC2.ToolButton { icon.name: "overflow-menu"; text: "Más"; display: QQC2.AbstractButton.IconOnly; Accessible.name: "Más órdenes"; onClicked: menuRuta.abrirEn(raiz.elegido || raiz.laboratorio.nodoActual.ruta, !raiz.elegido) }
         }
         Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Lo más pesado" }
@@ -163,6 +181,13 @@ QQC2.SplitView {
                 required property int rama
                 width: ListView.view.width
                 highlighted: ruta === raiz.elegido
+                hoverEnabled: true
+                leftInset: Kirigami.Units.smallSpacing / 2
+                rightInset: Kirigami.Units.smallSpacing / 2
+                topInset: 1
+                bottomInset: 1
+                leftPadding: Kirigami.Units.largeSpacing
+                background: FondoFila { fila: fila }
                 onClicked: raiz.elegir(ruta, carpeta)
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: menuRuta.abrirEn(fila.ruta, fila.carpeta) }
                 Accessible.name: nombre + ", " + texto + ", " + porcentaje + (carpeta ? ", carpeta: entrar" : "")
@@ -173,8 +198,9 @@ QQC2.SplitView {
                     spacing: Kirigami.Units.smallSpacing
                     RowLayout {
                         Kirigami.Icon { source: fila.icono; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
-                        QQC2.Label { text: fila.nombre; elide: Text.ElideMiddle; Layout.fillWidth: true }
-                        QQC2.Label { text: fila.texto; font.family: Kirigami.Theme.fixedWidthFont.family; color: Kirigami.Theme.disabledTextColor }
+                        QQC2.Label { text: fila.nombre; elide: Text.ElideMiddle; Layout.fillWidth: true; color: Kirigami.Theme.textColor; font.weight: fila.highlighted ? Font.DemiBold : Font.Normal }
+                        // las cifras en la letra del texto, tabulares (antes en monoespaciada, que mezclaba dos letras)
+                        QQC2.Label { text: fila.texto; font.features: { "tnum": 1 }; color: Kirigami.Theme.disabledTextColor }
                     }
                     // la barra: el carril tenue y lo que ocupa, con el color de su segmento
                     RowLayout {
@@ -182,16 +208,18 @@ QQC2.SplitView {
                         Item {
                             Layout.fillWidth: true
                             implicitHeight: Kirigami.Units.smallSpacing
-                            Rectangle { anchors.fill: parent; color: Qt.alpha(Kirigami.Theme.textColor, 0.08) }
+                            Rectangle { anchors.fill: parent; radius: height / 2; color: Qt.alpha(Kirigami.Theme.textColor, 0.08) }
                             Rectangle {
-                                width: Math.max(1, parent.width * fila.fraccion)
+                                width: Math.max(height, parent.width * fila.fraccion)
                                 height: parent.height
+                                radius: height / 2
                                 color: raiz.colorFila(fila.rama, fila.carpeta, fila.categoria)
                             }
                         }
                         QQC2.Label {
                             text: fila.porcentaje
-                            font: Kirigami.Theme.smallFont
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                            font.features: { "tnum": 1 }
                             color: Kirigami.Theme.disabledTextColor
                             horizontalAlignment: Text.AlignRight
                             Layout.preferredWidth: Kirigami.Units.gridUnit * 3

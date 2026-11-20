@@ -21,15 +21,18 @@ ColumnLayout {
         Layout.fillWidth: true
         RowLayout {
             anchors.fill: parent
-            QQC2.Label { text: "Desde"; Layout.leftMargin: Kirigami.Units.smallSpacing }
+            // buscar, a la izquierda; lo que se hace con lo hallado, a la derecha, todo del mismo tipo de botón
+            QQC2.Label { text: "Desde"; color: Kirigami.Theme.disabledTextColor; Layout.leftMargin: Kirigami.Units.largeSpacing }
             QQC2.SpinBox { id: minimo; from: 0; to: 1048576; value: 4; editable: true; Accessible.name: "Tamaño mínimo en KiB" }
-            QQC2.Label { text: "KiB" }
-            QQC2.Button { text: "Buscar duplicados"; icon.name: "edit-find"; onClicked: raiz.laboratorio.buscarDuplicados(minimo.value) }
+            QQC2.Label { text: "KiB"; color: Kirigami.Theme.disabledTextColor }
+            BotonPrincipal { text: "Buscar duplicados"; icon.name: "edit-find"; Layout.leftMargin: Kirigami.Units.smallSpacing; onClicked: raiz.laboratorio.buscarDuplicados(minimo.value) }
             Item { Layout.fillWidth: true }
-            QQC2.ToolButton { text: "Mostrar en Dolphin"; icon.name: "system-file-manager"; display: QQC2.AbstractButton.TextBesideIcon; enabled: raiz.rutaElegida !== ""; onClicked: studio.espacio.abrirDolphin(raiz.rutaElegida) }
-            QQC2.Button { text: "Unir el grupo con hardlinks…"; icon.name: "insert-link"; enabled: raiz.grupo >= 0; onClicked: raiz.unir([raiz.grupo]) }
-            QQC2.Button { text: "Unir todos…"; icon.name: "insert-link"; enabled: raiz.laboratorio.hayDuplicados; onClicked: raiz.unir([]) }
-            QQC2.Button {
+            QQC2.ToolButton { text: "Mostrar en Dolphin"; icon.name: "folder-open-symbolic"; display: QQC2.AbstractButton.TextBesideIcon; enabled: raiz.rutaElegida !== ""; onClicked: studio.espacio.abrirDolphin(raiz.rutaElegida) }
+            QQC2.ToolSeparator {}
+            QQC2.ToolButton { text: "Unir el grupo…"; icon.name: "insert-link"; display: QQC2.AbstractButton.TextBesideIcon; enabled: raiz.grupo >= 0; onClicked: raiz.unir([raiz.grupo]); QQC2.ToolTip.text: "Une las copias del grupo elegido con hardlinks, en seis pasos con su plan"; QQC2.ToolTip.visible: hovered }
+            QQC2.ToolButton { text: "Unir todos…"; icon.name: "insert-link"; display: QQC2.AbstractButton.TextBesideIcon; enabled: raiz.laboratorio.hayDuplicados; onClicked: raiz.unir([]); QQC2.ToolTip.text: "Une con hardlinks las copias de todos los grupos, en seis pasos con su plan"; QQC2.ToolTip.visible: hovered }
+            QQC2.ToolButton {
+                display: QQC2.AbstractButton.TextBesideIcon
                 text: raiz.grupo >= 0 ? "Quitar las copias del grupo…" : "Quitar las copias de todos…"; icon.name: "user-trash"
                 enabled: raiz.laboratorio.hayDuplicados
                 onClicked: raiz.quitar(raiz.grupo >= 0 ? [raiz.grupo] : [])
@@ -40,7 +43,11 @@ ColumnLayout {
     // el resumen de la búsqueda, en una línea (2026-11-18: no es un aviso, es el resultado): lo desperdiciado, en neutro
     RowLayout {
         Layout.fillWidth: true
-        Layout.margins: Kirigami.Units.smallSpacing
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.largeSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        spacing: Kirigami.Units.smallSpacing
         visible: raiz.laboratorio.resumenDuplicados !== ""
         Kirigami.Icon {
             source: raiz.laboratorio.hayDuplicados ? "edit-copy" : "checkmark"
@@ -52,7 +59,8 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: raiz.laboratorio.resumenDuplicados
-            color: raiz.laboratorio.hayDuplicados ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.positiveTextColor
+            color: raiz.laboratorio.hayDuplicados ? Kirigami.Theme.textColor : Kirigami.Theme.positiveTextColor
+            font.weight: Font.DemiBold
         }
     }
     ArbolDatos {
@@ -60,6 +68,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         modelo: raiz.laboratorio.duplicados
+        expandirAlCargar: 1                       // 2026-11-19: los grupos abiertos, con sus copias a la vista
         mensajeVacio: "Busque duplicados por contenido en la carpeta"
         iconoVacio: "edit-copy"
         columnas: [{ ancho: 0, minimo: 12, conIcono: true }, { ancho: 5, alinear: "derecha", mono: true }, { ancho: 3.5, alinear: "derecha" }, { ancho: 5.5, alinear: "derecha", mono: true, semantica: true }]

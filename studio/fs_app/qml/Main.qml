@@ -24,10 +24,10 @@ VentanaBase {
         { nombre: "extensiones", texto: "Extensiones", icono: "office-chart-bar" },
         { nombre: "duplicados", texto: "Duplicados", icono: "edit-copy" },
         { nombre: "hardlinks", texto: "Hardlinks", icono: "link" },
-        { nombre: "simbolicos", texto: "Simbólicos", icono: "emblem-symbolic-link" },
-        { nombre: "comparar", texto: "Comparar", icono: "document-compare" },
+        { nombre: "simbolicos", texto: "Simbólicos", icono: "edit-link" },
+        { nombre: "comparar", texto: "Comparar", icono: "view-split-left-right" },
         { nombre: "operaciones", texto: "Operaciones", icono: "system-run" },
-        { nombre: "informes", texto: "Informes", icono: "text-markdown" }
+        { nombre: "informes", texto: "Informes", icono: "view-list-text" }
     ]
     property string instrumento: "mapa"
     property bool mostrarSalida: false
@@ -107,23 +107,16 @@ VentanaBase {
                     Accessible.name: "Carpeta de análisis: " + ventana.espacio.carpeta
                 }
                 BotonAccion { accion: ventana.registro.accion("lab.analizar"); conTexto: true }
-                QQC2.ToolSeparator {}
-                Repeater {
-                    model: ventana.instrumentos
-                    delegate: QQC2.ToolButton {
-                        required property var modelData
-                        required property int index
-                        text: modelData.texto
-                        icon.name: modelData.icono
-                        checkable: true
-                        checked: ventana.instrumento === modelData.nombre
-                        display: ventana.ancha ? QQC2.AbstractButton.TextBesideIcon : QQC2.AbstractButton.IconOnly
-                        onClicked: ventana.instrumento = modelData.nombre
-                        QQC2.ToolTip.text: modelData.texto + " (Ctrl+" + (index + 1) + ")"
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                        Accessible.name: modelData.texto
-                    }
+                // los ocho instrumentos, en un pozo (gui-comun 4.2): el elegido teñido y con borde; ← → y Ctrl+1…8
+                SelectorSegmentado {
+                    id: selectorInstrumentos
+                    Layout.leftMargin: Kirigami.Units.smallSpacing
+                    titulo: "Instrumentos"
+                    compacto: !ventana.ancha
+                    opciones: ventana.instrumentos.map((i, n) => ({ clave: i.nombre, texto: ventana.ancha ? i.texto : "", icono: i.icono,
+                                                                    descripcion: i.texto, atajo: "Ctrl+" + (n + 1) }))
+                    onElegida: clave => ventana.instrumento = clave
+                    Binding on actual { value: ventana.instrumento }     // también cuando cambia por atajo o por menú
                 }
                 Item { Layout.fillWidth: true }
                 BotonAccion { accion: ventana.registro.accion("ver.salida"); conTexto: false }
@@ -188,7 +181,7 @@ VentanaBase {
             RowLayout {
                 spacing: Kirigami.Units.largeSpacing
                 Layout.leftMargin: Kirigami.Units.largeSpacing
-                Cifra { valor: filaRuta.c.tamano || ""; etiqueta: "ocupado"; destacado: true }
+                Cifra { valor: filaRuta.c.tamano || ""; etiqueta: "ocupado"; destacado: true; primera: true }
                 Cifra { valor: filaRuta.c.archivos !== undefined ? filaRuta.c.archivos.toLocaleString(Qt.locale(), "f", 0) : ""; etiqueta: "archivos" }
                 Cifra { valor: filaRuta.c.carpetas !== undefined ? filaRuta.c.carpetas.toLocaleString(Qt.locale(), "f", 0) : ""; etiqueta: "carpetas" }
                 Cifra { visible: !!filaRuta.c.hayAhorro; valor: filaRuta.c.ahorro || ""; etiqueta: "por hardlinks" }
@@ -247,7 +240,9 @@ VentanaBase {
         BarraEstado {
             Layout.fillWidth: true
             resumen: ventana.espacio.carpetaCorta
-            contexto: ventana.lab.resumen
+            // 2026-11-19: las cifras de la carpeta ya están arriba; aquí, la carpeta del mapa cuando se ha entrado en una
+            contexto: ventana.lab.hayAnalisis && !ventana.lab.nodoActual.esRaiz && ventana.lab.nodoActual.nombre
+                      ? ventana.lab.nodoActual.nombre + " · " + (ventana.lab.nodoActual.tamano || "") + " · " + (ventana.lab.nodoActual.porcentaje || "") + " del total" : ""
             tareas: studio.tareas
             onProgresoPulsado: ventana.mostrarSalida = true
         }
@@ -281,18 +276,32 @@ VentanaBase {
     }
     dialogoAjustes: DialogoAjustesStudio {}
 
-    component Cifra: ColumnLayout {
+    // una cifra de la carpeta: el número en cifras tabulares sobre su leyenda tenue, separada de la anterior por una raya
+    component Cifra: RowLayout {
+        id: cifra
         property string valor: ""
         property string etiqueta: ""
         property bool destacado: false
+        property bool primera: false
         property string nivel: ""
-        spacing: 0
+        spacing: Kirigami.Units.largeSpacing
         visible: valor !== ""
-        Kirigami.Heading {
-            level: destacado ? 3 : 4
-            text: valor
-            color: nivel === "negativo" ? Kirigami.Theme.negativeTextColor : nivel === "neutro" ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+        Accessible.name: etiqueta + ": " + valor
+        Kirigami.Separator {
+            visible: !cifra.primera
+            Layout.fillHeight: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
         }
-        QQC2.Label { text: etiqueta; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
+        ColumnLayout {
+            spacing: 0
+            Kirigami.Heading {
+                level: cifra.destacado ? 3 : 4
+                text: cifra.valor
+                font.features: { "tnum": 1 }
+                color: cifra.nivel === "negativo" ? Kirigami.Theme.negativeTextColor : cifra.nivel === "neutro" ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+            }
+            QQC2.Label { text: cifra.etiqueta; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
+        }
     }
 }

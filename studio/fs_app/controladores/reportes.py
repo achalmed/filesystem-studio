@@ -12,7 +12,7 @@ from gui_comun.format import stamp_for_filename
 from gui_comun.modelos import ModeloFiltrado, ModeloTabla
 from gui_comun.qt import QObject, Property, Signal, Slot
 
-from fs_app.services import export_service
+from fs_app.services import export_service, informe_html
 
 COLUMNAS = [("Fecha", "cuando"), ("Herramienta", "modulo"), ("Archivo", "nombre"), ("Descripción", "descripcion")]
 _ICONOS = {"md": "text-markdown", "txt": "text-plain", "json": "application-json", "csv": "text-csv", "xlsx": "application-vnd.ms-excel",
@@ -86,6 +86,16 @@ class Reportes(QObject):
                 return f.read(_MAXIMO)
         except OSError:
             return ""
+
+    @Slot(str, "QVariantMap", result=str)
+    def html(self, texto: str, tema: dict) -> str:
+        """Un informe Markdown como HTML con los colores del tema que pasa QML (2026-11-19: el informe se lee como un
+        documento, no como el HTML por omisión de Qt): {texto, tenue, borde, fondoCabecera, fondoCodigo, enlace}."""
+        colores = {}
+        for clave, valor in (tema or {}).items():
+            nombre = getattr(valor, "name", None)          # un color de QML llega como QColor
+            colores[clave] = nombre() if callable(nombre) else str(valor)
+        return informe_html.html_de_markdown(texto, colores)
 
     @Slot(int, result=bool)
     def esMarkdown(self, fila: int) -> bool:
