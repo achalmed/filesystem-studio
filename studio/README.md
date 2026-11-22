@@ -7,7 +7,7 @@ estado: activo
 <!-- suite:inicio -->
 **Suite `filesystem_studio`** · objetivo *sistema* · estado *activo* · python · interfaz gui
 
-Aplicación de escritorio (QML + Kirigami sobre gui-comun) con una carpeta de trabajo y siete herramientas: explorar, árbol, extensiones, carpetas en lote, detectar y crear hardlinks, reportes.
+Aplicación de escritorio (QML + Kirigami sobre gui-comun) un laboratorio de sistemas de archivos: mapa del espacio (treemap), extensiones, duplicados por contenido, hardlinks y enlaces simbólicos, comparación de carpetas, operaciones en seis pasos verificadas e informes de auditoría.
 
 - Escribe en: archivos · simula por defecto: no
 - Depende de: python3-pyside6 (sistema), qml6-module-org-kde-kirigami, tree
@@ -19,7 +19,7 @@ main.py
 main.py --smoke
 ```
 
-<sub>Bloque generado desde `suite.yml` por `core/suites.py generar` (2026-11-01); no se edita a mano.</sub>
+<sub>Bloque generado desde `suite.yml` por `core/suites.py generar` (2026-11-11); no se edita a mano.</sub>
 <!-- suite:fin -->
 
 ## Qué es
