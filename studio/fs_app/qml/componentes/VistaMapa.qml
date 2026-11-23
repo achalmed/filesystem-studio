@@ -187,7 +187,7 @@ QQC2.SplitView {
                 topInset: 1
                 bottomInset: 1
                 leftPadding: Kirigami.Units.largeSpacing
-                background: FondoFila { fila: fila }
+                background: FondoSeleccion { elegida: fila.highlighted; sobre: fila.hovered; pulsada: fila.pressed; foco: fila.visualFocus }
                 onClicked: raiz.elegir(ruta, carpeta)
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: menuRuta.abrirEn(fila.ruta, fila.carpeta) }
                 Accessible.name: nombre + ", " + texto + ", " + porcentaje + (carpeta ? ", carpeta: entrar" : "")

@@ -72,7 +72,7 @@ ColumnLayout {
             required property int profundidad
             width: ListView.view.width
             hoverEnabled: true
-            background: FondoFila { fila: fila }
+            background: FondoSeleccion { elegida: fila.highlighted; sobre: fila.hovered; pulsada: fila.pressed; foco: fila.visualFocus }
             Accessible.name: rel + ": " + raiz.texto(estado)
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: menuRuta.abrirEn(studio.espacio.carpeta + "/" + fila.rel, fila.tipo === "carpeta") }
             contentItem: RowLayout {

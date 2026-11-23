@@ -236,7 +236,7 @@ ColumnLayout {
             hoverEnabled: true
             leftInset: Kirigami.Units.smallSpacing / 2
             rightInset: Kirigami.Units.smallSpacing / 2
-            background: FondoFila { fila: f }
+            background: FondoSeleccion { elegida: f.highlighted; sobre: f.hovered; pulsada: f.pressed; foco: f.visualFocus }
             onDoubleClicked: studio.espacio.abrirDolphin(model.ruta)
             Accessible.name: model.rel + ": " + model[lista.campo]
             contentItem: RowLayout {

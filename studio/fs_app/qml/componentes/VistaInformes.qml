@@ -187,7 +187,7 @@ QQC2.SplitView {
         bottomInset: 1
         leftPadding: Kirigami.Units.largeSpacing
         font.weight: highlighted ? Font.DemiBold : Font.Normal
-        background: FondoFila { fila: opcion }
+        background: FondoSeleccion { elegida: opcion.highlighted; sobre: opcion.hovered; pulsada: opcion.pressed; foco: opcion.visualFocus }
         // el texto conserva su color sobre el tinte (el del estilo pasaría al de la selección, pensado para el bloque lleno)
         contentItem: RowLayout {
             spacing: Kirigami.Units.smallSpacing

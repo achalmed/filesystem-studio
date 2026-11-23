@@ -35,7 +35,7 @@ ColumnLayout {
             leftInset: Kirigami.Units.smallSpacing / 2
             rightInset: Kirigami.Units.smallSpacing / 2
             leftPadding: Kirigami.Units.largeSpacing
-            background: FondoFila { fila: fila }
+            background: FondoSeleccion { elegida: fila.highlighted; sobre: fila.hovered; pulsada: fila.pressed; foco: fila.visualFocus }
             onDoubleClicked: studio.espacio.abrirDolphin(ruta)
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: menuRuta.abrirEn(fila.ruta, false) }
             Accessible.name: rel + " apunta a " + destino + (roto ? ", roto" : "")
