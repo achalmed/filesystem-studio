@@ -56,6 +56,8 @@ es la del workspace (bundles de `meta/respaldos`).
 
 ![Comparar dos carpetas](docs/figuras/filesystem-studio-comparar-oscuro.png)
 
+Todas las capturas del proyecto, en [docs/capturas.md](docs/capturas.md).
+
 ## Uso
 
 ```bash
