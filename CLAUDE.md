@@ -46,8 +46,9 @@ a este archivo. Léase antes: `estado.md`, `README.md`, `docs/reingenieria.md` (
 - **Nombres que despistan**: el árbol es `script_proyect_tree` (con esa grafía) y escribe `estructura.txt`, un
   derivado que no se versiona (D07).
 - Repo **público** (`achalmed/filesystem-studio`) desde el 2026-12-06, por decisión del autor; antes privado y sin
-  remoto. Nada del despacho ni de un cliente entra aquí (regla 7 del `CLAUDE.md` raíz). Pendiente del
-  autor: el `LICENSE` que la norma pide en un repo público y la guarda que usa `muyu` (`scripts/escanear.py`).
+  remoto. Licencia **MIT** (`LICENSE`, 2026-12-07), la misma de `gui-comun` y de la familia de los
+  studios. Nada del despacho ni de un cliente entra aquí (regla 7 del `CLAUDE.md` raíz). Pendiente del
+  autor: la guarda que usa `muyu` (`scripts/escanear.py`).
 
 ## Cómo se verifica un cambio
 

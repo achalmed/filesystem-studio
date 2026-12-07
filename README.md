@@ -87,3 +87,7 @@ tests/run.sh                                                  # pruebas (GUI sin
   «Proyectos», que ejecuta `script_proyect_tree`): un cambio de comportamiento se hace en la herramienta y en el
   servicio de `studio/fs_app/services/` que la porta.
 - Las demás limitaciones, en `studio/README.md`, en el README de cada herramienta y en `estado.md` §Por hacer.
+
+## Licencia
+
+[MIT](LICENSE).
