@@ -45,8 +45,8 @@ rutas por `core/env.py`) no se copia: es el paquete `gui_comun` del repo `gui-co
 carpetas), que aquí aportó en 2.1.0 el árbol `ArbolDatos` y el campo `CampoRuta`.
 
 Nació el 2026-10-27 de la carpeta filesystem/ de gui-suites (la GUI) y de `scripts-linux` (las cinco herramientas), cada parte
-con su historia (`docs/decisiones.md` §4). Es **privado y sin remoto** hasta que el autor decida publicarlo; su copia
-es la del workspace (bundles de `meta/respaldos`).
+con su historia (`docs/decisiones.md` §4). Es **público** desde el 06/12/2026 en
+`github.com/achalmed/filesystem-studio`; el workspace conserva además su copia en bundles (`meta/respaldos`).
 
 ![El mapa del espacio ocupado, carpeta por carpeta](docs/figuras/filesystem-studio-mapa-oscuro.png)
 
