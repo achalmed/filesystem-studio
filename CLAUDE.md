@@ -25,6 +25,13 @@ a este archivo. Léase antes: `estado.md`, `README.md`, `docs/reingenieria.md` (
   base (`VentanaBase`), `ArbolDatos`, `TablaDatos`, `Grafico`, `CampoRuta`, los diálogos de KDE, `escritorio`
   (Dolphin), los errores presentables, las acciones con su estado, las tareas, la consola, los modelos. Un arreglo ahí
   se hace en `gui-comun` y lo prueban los studios; aquí solo queda lo propio del laboratorio.
+- **La frontera con `pichay`** (decisión del autor, 2026-12-07): **el espacio en disco es de Pichay**, que lo
+  retira por timer (cachés, paquetes por versión, runtimes de flatpak, papelera y revisiones de snaps). Este repo
+  se queda como laboratorio de **archivos y enlaces**. En consecuencia: **aquí no entra ningún limpiador ni ningún
+  timer**, y los instrumentos de espacio que hoy están aquí —el mapa de anillos, las extensiones y
+  `studio/fs_app/services/analisis.py`— se van a Pichay cuando tenga ventana. **`duplicados` NO se va**: existe para alimentar a
+  `hardlinks` (`studio/fs_app/controladores/hardlinks.py` busca duplicados por SHA-256 para enlazarlos), que es el oficio de
+  este repo y del que depende el hub.
 - **Es un laboratorio, no un explorador** (`docs/reingenieria.md`): una carpeta de análisis y ocho instrumentos. **La
   forma propia (la que aprobó el autor, `docs/decisiones.md` §6), como Filelight**: mandan los anillos del espacio
   (tocar uno entra en esa carpeta), arriba la ruta como migas, a la derecha lo más pesado con su barra del color de su
