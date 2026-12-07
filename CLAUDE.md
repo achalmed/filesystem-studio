@@ -45,7 +45,9 @@ a este archivo. Léase antes: `estado.md`, `README.md`, `docs/reingenieria.md` (
   su Qt es el que trae Kirigami. El PySide6 de Anaconda no sirve; nada de QtWidgets en el studio.
 - **Nombres que despistan**: el árbol es `script_proyect_tree` (con esa grafía) y escribe `estructura.txt`, un
   derivado que no se versiona (D07).
-- Repo **privado y sin remoto**: el autor decide si se publica; nunca se añade un remoto ni se empuja sin él.
+- Repo **público** (`achalmed/filesystem-studio`) desde el 2026-12-06, por decisión del autor; antes privado y sin
+  remoto. Nada del despacho ni de un cliente entra aquí (regla 7 del `CLAUDE.md` raíz). Pendiente del
+  autor: el `LICENSE` que la norma pide en un repo público y la guarda que usa `muyu` (`scripts/escanear.py`).
 
 ## Cómo se verifica un cambio
 
