@@ -48,6 +48,14 @@ Nació el 2026-10-27 de la carpeta filesystem/ de gui-suites (la GUI) y de `scri
 con su historia (`docs/decisiones.md` §4). Es **privado y sin remoto** hasta que el autor decida publicarlo; su copia
 es la del workspace (bundles de `meta/respaldos`).
 
+![El mapa del espacio ocupado, carpeta por carpeta](docs/figuras/filesystem-studio-mapa-oscuro.png)
+
+![Duplicados: qué se repite y cuánto se recupera](docs/figuras/filesystem-studio-duplicados-claro.png)
+
+![Enlaces duros: lo que comparte contenido en el disco](docs/figuras/filesystem-studio-enlaces-claro.png)
+
+![Comparar dos carpetas](docs/figuras/filesystem-studio-comparar-oscuro.png)
+
 ## Uso
 
 ```bash
